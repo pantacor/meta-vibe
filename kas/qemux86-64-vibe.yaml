@@ -1,0 +1,57 @@
+header:
+  version: 16
+
+# A very small device image and a large SDK for it, built in one run:
+#   kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml
+#   (or kas/release/scarthgap.yaml, with build/tmp-vibe instead of build/tmp-vibe-wrynose below)
+# vibe-minimal-image is what the device runs: the agent and little else.
+# Its SDK is the one of vibe-sdk-image, which adds packagegroup-vibe-sdk
+# (graphics, video, audio, AI, IoT, networking, Bluetooth, web, Python, Node.js,
+# Rust, Go). Anything the device lacks is copied from that SDK's sysroot or built
+# with it, in devmode. Both have to come from the same run: the device reports the
+# SDK by the run's build time.
+#
+# Results:
+#   build/tmp-vibe-wrynose/deploy/images/qemux86-64/vibe-minimal-image-qemux86-64.*
+#   build/tmp-vibe-wrynose/deploy/sdk/poky-glibc-x86_64-vibe-sdk-image-*-toolchain-*.sh
+# Publish the SDK with the values from
+# vibe-minimal-image-qemux86-64.sdk.json, see README.md.
+# Needs a release fragment: kas/release/scarthgap.yaml or kas/release/wrynose.yaml.
+# The agent and vibe-ops come from git; to build local copies, add kas/local-agent.yaml.
+
+machine: qemux86-64
+distro: poky
+target:
+  - vibe-minimal-image
+  - vibe-sdk-image:do_populate_sdk
+
+repos:
+  meta-vibe:
+    path: .
+
+local_conf_header:
+  vibe: |
+    DISTRO_FEATURES:append = " systemd usrmerge pam"
+    VIRTUAL-RUNTIME_init_manager = "systemd"
+    VIRTUAL-RUNTIME_initscripts = "systemd-compat-units"
+    # devmode mounts overlays over /etc and /usr
+    KERNEL_FEATURES:append = " features/overlayfs/overlayfs.scc"
+    # room for what devmode copies onto the device
+    IMAGE_ROOTFS_EXTRA_SPACE = "2097152"
+    # demo only: dropbear (the release fragment sets the passwordless root)
+    EXTRA_IMAGE_FEATURES:append = " ssh-server-dropbear"
+    IMAGE_FSTYPES = "ext4 wic.qcow2"
+    # runqemu slirp: ssh on localhost:2222 and the device's web server on localhost:8888
+    QB_SLIRP_OPT = "-netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8888-:80"
+    # the watchdog QEMU emulates; systemd feeds it and resets a hung kernel, see vibe/qemux86-64.md
+    QB_OPT_APPEND:append = " -device i6300esb"
+    # TensorFlow Lite links libgfortran
+    FORTRAN:forcevariable = ",fortran"
+    # ffmpeg, x264 and gstreamer1.0-libav
+    LICENSE_FLAGS_ACCEPTED:append = " commercial"
+    INHERIT += "rm_work"
+    PACKAGE_CLASSES = "package_rpm"
+    TMPDIR = "${TOPDIR}/tmp-vibe${VIBE_TMP_SUFFIX}"
+    # the stage Hub
+    PANTAHUB_HOST = "api.stage.pantahub.com"
+    IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"

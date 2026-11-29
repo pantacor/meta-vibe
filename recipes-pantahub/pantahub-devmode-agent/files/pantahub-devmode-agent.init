@@ -1,0 +1,67 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          pantahub-devmode-agent
+# Required-Start:    $network $remote_fs $syslog vibe-ops
+# Required-Stop:     $network $remote_fs $syslog vibe-ops
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Pantahub devmode connector
+### END INIT INFO
+
+DAEMON=/usr/bin/pantahub-devmode-agent
+CONFIG=/etc/pantahub-devmode-agent/config.json
+LOOPPID=/var/run/pantahub-devmode-agent.pid
+TAG=pantahub-devmode-agent
+
+# Runs the agent and starts it again 5 seconds after it exits.
+run_loop() {
+    while true; do
+        "$DAEMON" run --config "$CONFIG" 2>&1 | logger -t "$TAG"
+        sleep 5
+    done
+}
+
+is_running() {
+    [ -f "$LOOPPID" ] && kill -0 "$(cat "$LOOPPID")" 2>/dev/null
+}
+
+start() {
+    if is_running; then
+        echo "$TAG: already running"
+        return 0
+    fi
+    echo -n "Starting $TAG: "
+    run_loop &
+    echo $! > "$LOOPPID"
+    echo "done"
+}
+
+stop() {
+    echo -n "Stopping $TAG: "
+    if [ -f "$LOOPPID" ]; then
+        kill "$(cat "$LOOPPID")" 2>/dev/null
+        rm -f "$LOOPPID"
+    fi
+    # the loop's child, the agent itself
+    killall "$(basename "$DAEMON")" 2>/dev/null
+    echo "done"
+}
+
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart|force-reload) stop; start ;;
+    status)
+        if is_running; then
+            echo "$TAG is running"
+        else
+            echo "$TAG is not running"
+            exit 3
+        fi
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac
+exit 0

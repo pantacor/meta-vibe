@@ -1,0 +1,41 @@
+header:
+  version: 16
+
+# Yocto 5.0 scarthgap (LTS). Add to a kas/*.yaml of this layer:
+#   kas-container build kas/qemux86-64-vibe.yaml:kas/release/scarthgap.yaml
+
+repos:
+  poky:
+    url: https://github.com/yoctoproject/poky.git
+    path: layers/poky
+    branch: scarthgap
+    commit: 6b7c1066f778db5a6b3e35400617b10342988fa8
+    layers:
+      meta:
+      meta-poky:
+  meta-openembedded:
+    url: https://github.com/openembedded/meta-openembedded.git
+    path: layers/meta-openembedded
+    branch: scarthgap
+    commit: 2db6aece32c7f8ebf6015b468e1b4e21de072e3b
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+      meta-multimedia:
+  meta-tensorflow-lite:
+    url: https://github.com/NobuoTsukamoto/meta-tensorflow-lite.git
+    path: layers/meta-tensorflow-lite
+    branch: scarthgap
+    commit: 18acfa218af007ee17bb938fab36cb384d7c3c76
+  # meta-onnxruntime is left out: its source, github.com/microsoft/onnxruntime,
+  # is gone. packagegroup-vibe-sdk adds onnxruntime when the layer is there.
+
+local_conf_header:
+  release: |
+    # no sysvinit
+    DISTRO_FEATURES_BACKFILL_CONSIDERED:append = " sysvinit"
+    # root login without a password, to try it
+    EXTRA_IMAGE_FEATURES:append = " debug-tweaks"
+    # keeps the scarthgap build folder as it was
+    VIBE_TMP_SUFFIX = ""

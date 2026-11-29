@@ -1,0 +1,15 @@
+header:
+  version: 16
+
+# Builds the agent from a local copy in agent-src/ and vibe-ops-yocto from
+# vibe-ops-yocto-src/ instead of git, for example a clone or an rsync of yours:
+#   rsync -a --delete --exclude .git --delete-excluded --filter=':- .gitignore' ~/pantahub-devmode-mqtt-agent/ agent-src/
+#   rsync -a --delete --exclude .git --delete-excluded --filter=':- .gitignore' ~/vibe-ops-yocto/ vibe-ops-yocto-src/
+#   kas-container build kas/qemux86-64-demo.yaml:kas/local-agent.yaml
+# agent-src/ and vibe-ops-yocto-src/ have to sit inside this repo because kas-container only mounts
+# this repo. A change in one rebuilds that recipe.
+
+local_conf_header:
+  local-agent: |
+    PANTAHUB_AGENT_LOCAL_SRC = "${VIBE_LAYERDIR}/agent-src"
+    VIBE_OPS_LOCAL_SRC = "${VIBE_LAYERDIR}/vibe-ops-yocto-src"

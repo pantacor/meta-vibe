@@ -1,0 +1,54 @@
+header:
+  version: 16
+
+# Yocto 6.0 wrynose (LTS). There is no combined poky repository after
+# walnascar, so bitbake, openembedded-core and meta-yocto are separate. Add to a
+# kas/*.yaml of this layer:
+#   kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml
+# Its build folder is build/tmp-vibe-wrynose, so it does not touch a scarthgap build.
+# meta-tensorflow-lite is left out: its main branch is only compatible with blacksail.
+
+distro: poky
+
+repos:
+  bitbake:
+    url: https://git.openembedded.org/bitbake
+    path: layers/wrynose/bitbake
+    branch: "2.18"
+    commit: 6e260eb6ab1631607ea414d9ff8ede1155faa5d9
+    layers:
+      .: excluded
+  openembedded-core:
+    url: https://git.openembedded.org/openembedded-core
+    path: layers/wrynose/openembedded-core
+    branch: wrynose
+    commit: 16a03ed6c2db2fa1d7edac4f288a74958a00eb9f
+    layers:
+      meta:
+  meta-yocto:
+    url: https://git.yoctoproject.org/meta-yocto
+    path: layers/wrynose/meta-yocto
+    branch: wrynose
+    commit: e941c69844c28fc40c4f149251f7281207525abe
+    layers:
+      meta-poky:
+  meta-openembedded:
+    url: https://github.com/openembedded/meta-openembedded.git
+    path: layers/wrynose/meta-openembedded
+    branch: wrynose
+    commit: c0fcd7cca3760ef24e087ac4a31b8f357cb204da
+    layers:
+      meta-oe:
+      meta-python:
+      meta-networking:
+      meta-multimedia:
+
+local_conf_header:
+  release: |
+    # poky defaults to sysvinit
+    INIT_MANAGER = "systemd"
+    # root login without a password, to try it (wrynose replaced debug-tweaks)
+    EXTRA_IMAGE_FEATURES:append = " allow-empty-password empty-root-password allow-root-login"
+    VIBE_TMP_SUFFIX = "-wrynose"
+    # wrynose defaults to ext4.zst, which runqemu only boots in snapshot mode
+    QB_DEFAULT_FSTYPE = "ext4"

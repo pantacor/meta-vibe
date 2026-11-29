@@ -1,0 +1,6 @@
+agent-src/
+build/
+layers/
+.config.yaml
+kas/.tmp-*.yaml
+vibe-ops-yocto-src/

@@ -1,0 +1,8 @@
+header:
+  version: 16
+
+# Builds the SDK that matches the demo image:
+#   kas-container build kas/qemux86-64-demo.yaml:kas/sdk.yaml
+# The SDK lands in build/tmp-demo/deploy/sdk/. Publish it with pvr, see README.md.
+
+task: populate_sdk

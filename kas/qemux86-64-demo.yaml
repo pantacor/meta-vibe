@@ -1,0 +1,48 @@
+header:
+  version: 16
+
+# Plain systemd image on qemux86-64 with the Pantahub devmode agent, a
+# lighttpd demo page and the stage Hub. Needs only poky; see README.md.
+#
+# Build the agent from a local copy instead of git: see kas/local-agent.yaml.
+# Reuse download and sstate folders with the DL_DIR and SSTATE_DIR
+# environment variables (kas-container mounts them).
+
+machine: qemux86-64
+distro: poky
+target:
+  - core-image-base
+
+repos:
+  meta-vibe:
+    path: .
+  poky:
+    url: https://github.com/yoctoproject/poky.git
+    path: layers/poky
+    branch: scarthgap
+    commit: 6b7c1066f778db5a6b3e35400617b10342988fa8
+    layers:
+      meta:
+      meta-poky:
+
+local_conf_header:
+  pantahub-demo: |
+    DISTRO_FEATURES:append = " systemd usrmerge"
+    DISTRO_FEATURES_BACKFILL_CONSIDERED:append = " sysvinit"
+    VIRTUAL-RUNTIME_init_manager = "systemd"
+    VIRTUAL-RUNTIME_initscripts = "systemd-compat-units"
+    # devmode mounts overlays over /etc and /usr
+    KERNEL_FEATURES:append = " features/overlayfs/overlayfs.scc"
+    # room for the devmode changes and the agent state in /var/lib
+    IMAGE_ROOTFS_EXTRA_SPACE = "1048576"
+    # demo only: root without a password, dropbear
+    EXTRA_IMAGE_FEATURES:append = " debug-tweaks ssh-server-dropbear"
+    IMAGE_INSTALL:append = " pantahub-devmode-agent lighttpd pantahub-demo-site ca-certificates curl"
+    IMAGE_FSTYPES = "ext4 wic.qcow2"
+    INHERIT += "rm_work"
+    PACKAGE_CLASSES = "package_rpm"
+    TMPDIR = "${TOPDIR}/tmp-demo"
+    # the stage Hub
+    PANTAHUB_HOST = "api.stage.pantahub.com"
+    # the image says which SDK matches it (/etc/vibe-ops/sdk.json)
+    IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"
