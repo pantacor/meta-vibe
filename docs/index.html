@@ -278,10 +278,11 @@ table.map td p { margin-top: 0.3rem; color: var(--muted); font-size: 0.84rem; }
 .openpts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0.75rem; margin-top: 2rem !important; }
 .closing { margin-top: 2.5rem !important; background: var(--copper-soft); border: 2px solid var(--signal); border-radius: 12px; padding: 1.4rem 1.8rem; display: grid; grid-template-columns: minmax(0, 1.6fr) 2px minmax(0, 1fr); gap: 1.8rem; align-items: start; }
 .closing .sep { background: var(--line); align-self: stretch; }
+.closing .stack { display: grid; gap: 0.9rem; }
 .closing .lbl { font-size: 0.9rem; font-weight: 700; color: var(--copper); }
 .closing .lbl.d { color: var(--muted); }
 .closing .big { display: block; font-size: clamp(1.3rem, 2.7vw, 2.1rem); font-weight: 700; letter-spacing: -0.01em; color: var(--copper); white-space: nowrap; line-height: 1.15; margin-top: 0.2rem; }
-.closing .mid { display: block; font-size: clamp(1.2rem, 2.4vw, 1.75rem); font-weight: 700; color: var(--strong); overflow-wrap: anywhere; line-height: 1.15; margin-top: 0.2rem; }
+.closing .mid { display: block; font-size: clamp(1.1rem, 2vw, 1.45rem); white-space: nowrap; font-weight: 700; color: var(--strong); overflow-wrap: anywhere; line-height: 1.15; margin-top: 0.2rem; }
 .closing .small { color: var(--muted); font-size: 0.92rem; margin-top: 0.4rem; }
 @media (max-width: 900px) {
   .chain { grid-template-columns: minmax(0,1fr); }
@@ -292,7 +293,7 @@ table.map td p { margin-top: 0.3rem; color: var(--muted); font-size: 0.84rem; }
   .srow pre { grid-column: 1 / -1; }
   .closing { grid-template-columns: minmax(0,1fr); }
   .closing .sep { display: none; }
-  .closing .big { white-space: normal; overflow-wrap: anywhere; }
+  .closing .big, .closing .mid { white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width: 520px) { .kgrid { grid-template-columns: minmax(0,1fr); } .box .pair { grid-template-columns: minmax(0,1fr); } }
 
@@ -812,15 +813,15 @@ pantahub-devmode-agent register --user &lt;your Pantahub user name or email&gt;<
       <article class="try-card"><h3>A new kernel</h3><p class="q">On my device &lt;name&gt;, build the device's kernel with CONFIG_LOCALVERSION set to "-vibe", boot the device into it, then show me uname -r.</p><p class="a">A normal reboot brings the original kernel back.</p></article>
     </div>
     <div class="closing">
-      <div><p class="lbl">Start here</p><a class="big" href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a><p class="small">The layer, its README and every step.</p></div>
+      <div><p class="lbl">Start here</p><a class="big" href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a><p class="small">The layer and its README.</p></div>
       <div class="sep" aria-hidden="true"></div>
-      <div><p class="lbl d">Discuss</p><a class="mid" href="https://community.pantavisor.io">community.pantavisor.io</a></div>
+      <div class="stack"><div><p class="lbl d">Every step, copyable</p><a class="mid" href="https://pantacor.github.io/meta-vibe/">pantacor.github.io/meta-vibe</a></div><div><p class="lbl d">Discuss</p><a class="mid" href="https://community.pantavisor.io">community.pantavisor.io</a></div></div>
     </div>
   </div>
 </section>
 <footer>
   <div class="wrap">
-    <span>meta-vibe: <a href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a> · <a href="https://community.pantavisor.io">community.pantavisor.io</a></span>
+    <span>meta-vibe: <a href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a> · this page: <a href="https://pantacor.github.io/meta-vibe/">pantacor.github.io/meta-vibe</a> · <a href="https://community.pantavisor.io">community.pantavisor.io</a></span>
     <span>The sessions on this page were recorded on a QEMU device.</span>
   </div>
 </footer>
