@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vibe coding a Yocto device</title>
+<meta name="description" content="Talk companion page: vibe coding a Yocto device with meta-vibe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body { margin: 0; }
+/* Layout: one narrow reading column with full-width bands; a session card up top, a two-pane player (transcript | device) in the middle. */
+:root {
+  /* Pantacor design language: one purple accent on slate, cards on a darker canvas, Inter */
+  --ok-bg: #d1fae5; --ok-fg: #047857; --warn-bg: #fef3c7; --warn-fg: #92400e; --plan-bg: #e2e8f0; --plan-fg: #334155;
+  --bg: #e9ecef; --surface: #ffffff; --ink: #334155; --strong: #0f172a; --muted: #64748b; --line: #e2e8f0;
+  --copper: #4b43c9; --copper-soft: rgba(108,99,255,.1); --signal: #6c63ff; --slow: #94a3b8;
+  --term-bg: #0f141a; --term-ink: #e2e8f0; --term-dim: #94a3b8; --cell: #8a84ff;
+  --display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ok-bg: rgba(16,185,129,.18); --ok-fg: #6ee7b7; --warn-bg: rgba(245,158,11,.2); --warn-fg: #fcd34d; --plan-bg: rgba(148,163,184,.22); --plan-fg: #e2e8f0;
+    --bg: #262a2f; --surface: #2f353c; --ink: #dee2e6; --strong: #f8f9fa; --muted: #94a3b8; --line: #464d55;
+    --copper: #a5a0ff; --copper-soft: rgba(108,99,255,.2); --signal: #6c63ff; --slow: #5a626b;
+    --term-bg: #0f141a; --term-ink: #e2e8f0; --term-dim: #94a3b8; --cell: #8a84ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ok-bg: rgba(16,185,129,.18); --ok-fg: #6ee7b7; --warn-bg: rgba(245,158,11,.2); --warn-fg: #fcd34d; --plan-bg: rgba(148,163,184,.22); --plan-fg: #e2e8f0;
+    --bg: #262a2f; --surface: #2f353c; --ink: #dee2e6; --strong: #f8f9fa; --muted: #94a3b8; --line: #464d55;
+    --copper: #a5a0ff; --copper-soft: rgba(108,99,255,.2); --signal: #6c63ff; --slow: #5a626b;
+    --term-bg: #0f141a; --term-ink: #e2e8f0; --term-dim: #94a3b8; --cell: #8a84ff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.read { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); color: var(--strong); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 3.5rem); font-weight: 700; letter-spacing: -0.035em; }
+h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; }
+.eyebrow { font-size: 0.875rem; font-weight: 600; color: var(--copper); }
+section { padding-block: clamp(3rem, 8vw, 5.5rem); border-top: 1px solid var(--line); }
+section .wrap > * + * { margin-top: 1.25rem; }
+code, .mono { font-family: var(--mono); font-size: 0.92em; }
+a { color: var(--copper); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible { outline: none; box-shadow: 0 0 0 .2rem rgba(108,99,255,.3); border-radius: 4px; }
+
+/* hero */
+.hero { padding-block: clamp(3rem, 8vw, 5rem) clamp(2.5rem, 6vw, 4rem); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; }
+.hero-grid > div { min-width: 0; }
+.lede { font-size: 1.2rem; color: var(--muted); margin-top: 1.25rem; max-width: 52ch; }
+.hs { width: 100%; max-width: 440px; justify-self: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1); overflow: hidden; }
+.hs-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+.hs-head i { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); flex: none; }
+.hs-prompt { margin: 0.9rem 1rem 0.3rem; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--copper-soft); color: var(--strong); font-size: 0.95rem; line-height: 1.45; }
+.hs-prompt b { display: block; font-size: 0.75rem; font-weight: 600; color: var(--copper); margin-bottom: 0.15rem; }
+.hs-steps { list-style: none; margin: 0.4rem 0 0; padding: 0 1rem; }
+.hs-steps li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.42rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; opacity: 0.28; transition: opacity 0.35s; }
+.hs-steps li:first-child { border-top: none; }
+.hs-steps li.on { opacity: 1; }
+.hs-steps code { font-family: var(--mono); font-size: 0.84rem; color: var(--copper); }
+.hs-steps span { color: var(--ink); min-width: 0; }
+.hs-steps .pill { justify-self: end; }
+.hs-result { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 0.8rem; align-items: center; margin: 0.6rem 1rem 1rem; padding: 0.6rem; border-radius: 8px; background: var(--term-bg); color: var(--term-ink); font-family: var(--mono); font-size: 0.8rem; opacity: 0.28; transition: opacity 0.35s; }
+.hs-result.on { opacity: 1; }
+.hs-result canvas { width: 120px; height: 60px; image-rendering: pixelated; display: block; border-radius: 4px; }
+.hs-result b { color: var(--cell); font-weight: 500; }
+@media (max-width: 520px) { .hs-steps li { grid-template-columns: minmax(0, 1fr) auto; } .hs-steps li code { grid-column: 1 / -1; } }
+
+/* two loops */
+.loops { display: grid; gap: 1.5rem; margin-top: 2rem !important; }
+.loop-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
+.loop-row h3 { font-size: 1rem; }
+.loop-row h3 small { display: block; font-family: var(--body); font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+.bar { display: flex; gap: 3px; min-width: 0; }
+.seg { height: 2.4rem; border-radius: 4px; display: flex; align-items: center; padding: 0 0.55rem; font-family: var(--mono); font-size: 0.74rem; white-space: nowrap; overflow: hidden; color: #fff; font-weight: 500; min-width: 0; }
+.seg.slow { background: var(--slow); }
+.seg.fast { background: var(--signal); }
+.scale-note { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+
+/* registry diagram */
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 2rem !important; align-items: stretch; }
+.node { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 1.1rem 1.2rem; position: relative; min-width: 0; }
+.node h3 { margin-bottom: 0.35rem; }
+.node p { color: var(--muted); font-size: 0.95rem; }
+.node .tag { font-family: var(--mono); font-size: 0.72rem; color: var(--copper); letter-spacing: 0.05em; text-transform: uppercase; display: block; margin-bottom: 0.4rem; }
+.link { display: grid; place-items: center; position: relative; }
+.flow { grid-template-columns: minmax(0,1fr) 3.5rem minmax(0,1fr) 3.5rem minmax(0,1fr); }
+.link svg { width: 100%; height: 24px; overflow: visible; }
+.link .pulse { fill: var(--copper); }
+.arch { margin-top: 2rem !important; overflow-x: auto; }
+.arch svg { min-width: 720px; }
+.nodesk { margin-top: 1.5rem !important; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { font-family: var(--mono); font-size: 0.8rem; padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); font-weight: 600; }
+.chip s { color: var(--slow); }
+
+/* player */
+.player { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 2rem !important; }
+.term { background: var(--term-bg); color: var(--term-ink); border-radius: 8px; padding: 1rem 0 0.5rem; font-family: var(--mono); font-size: 0.82rem; min-width: 0; display: flex; flex-direction: column; }
+.term-head { display: flex; justify-content: space-between; align-items: center; padding: 0 1rem 0.75rem; border-bottom: 1px solid #ffffff14; gap: 0.75rem; flex-wrap: wrap; }
+.term-head span { color: var(--term-dim); }
+.controls { display: flex; gap: 0.4rem; }
+.controls button { font-family: var(--mono); font-size: 0.78rem; background: #ffffff12; color: var(--term-ink); border: 1px solid #ffffff22; border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
+.controls button:hover { background: #ffffff22; }
+.steps { list-style: none; margin: 0; padding: 0.5rem 0; overflow-x: auto; }
+.step { padding: 0.55rem 1rem; display: grid; grid-template-columns: 4.3rem minmax(0, 1fr); gap: 0.75rem; border-left: 3px solid transparent; transition: background 0.25s, border-color 0.25s, opacity 0.25s; cursor: pointer; }
+.step .t { color: var(--term-dim); text-align: right; font-variant-numeric: tabular-nums; }
+.step .what { min-width: 0; }
+.step .what b { color: #c4c1ff; font-weight: 500; }
+.step .what em { font-style: normal; color: var(--term-dim); display: block; white-space: normal; }
+.step.done { opacity: 0.62; }
+.step.now { background: #ffffff0d; border-left-color: var(--cell); opacity: 1; }
+.step.who-you .what b { color: #93c5fd; }
+.device { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.device-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); gap: 0.5rem; flex-wrap: wrap; }
+.state { padding: 0.15rem 0.55rem; border-radius: 6px; background: var(--copper-soft); color: var(--copper); font-weight: 600; }
+.state.on { color: var(--copper); border-color: var(--copper); background: var(--copper-soft); }
+.screen { background: var(--term-bg); border-radius: 8px; aspect-ratio: 2 / 1.15; position: relative; overflow: hidden; max-width: 100%; }
+.screen canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.screen .idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--term-dim); font-family: var(--mono); font-size: 0.8rem; padding: 1rem; }
+.screen .bar-url { position: absolute; left: 0.6rem; top: 0.5rem; font-family: var(--mono); font-size: 0.7rem; color: var(--term-dim); }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.fact { border-top: 1px solid var(--line); padding-top: 0.45rem; min-width: 0; }
+.fact span { display: block; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.fact b { font-family: var(--mono); font-weight: 500; font-size: 0.92rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.logline { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); min-height: 2.6em; }
+
+/* api */
+.api { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.75rem; margin-top: 2rem !important; }
+.op { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 0.9rem 1rem; min-width: 0; }
+.op h3 { font-family: var(--mono); font-size: 0.95rem; font-weight: 500; color: var(--copper); }
+.op p { color: var(--muted); font-size: 0.92rem; margin-top: 0.3rem; }
+
+/* compare */
+.tablewrap { overflow-x: auto; margin-top: 2rem !important; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.95rem; }
+th, td { text-align: left; padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 500; }
+td:first-child { font-weight: 600; width: 22%; }
+td.adapter { color: var(--copper); }
+
+/* yocto asks */
+.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 2rem !important; }
+.ask { border-left: 3px solid var(--copper); padding: 0.2rem 0 0.2rem 1rem; }
+.ask p { color: var(--muted); margin-top: 0.35rem; font-size: 0.95rem; }
+.ask code { color: var(--ink); }
+
+.agents { background: var(--term-bg); color: var(--term-ink); font-family: var(--mono); font-size: 0.82rem; line-height: 1.55; border-radius: 8px; padding: 1rem 1.2rem; overflow-x: auto; max-width: 100%; margin-top: 1.25rem; white-space: pre; }
+.agents .c { color: var(--term-dim); }
+.convo { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 0.7rem; max-width: 72ch; }
+.convo li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 0.8rem; align-items: baseline; }
+.convo .who { font-family: var(--mono); font-size: 0.75rem; color: var(--signal); text-transform: uppercase; letter-spacing: 0.08em; }
+.convo li:not(.note) p { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 0.6rem 0.9rem; }
+.convo li.note p { grid-column: 2; color: var(--muted); font-size: 0.93rem; border-left: 2px solid var(--copper); padding-left: 0.8rem; }
+.questions { margin-top: 1.5rem !important; display: grid; gap: 0.6rem; padding-left: 1.2rem; }
+.questions li { padding-left: 0.3rem; }
+footer { padding-block: 2.5rem 3.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.92rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+
+@media (max-width: 780px) {
+  .hero-grid, .player { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .link { height: 2.2rem; }
+  .link svg { width: 24px; height: 100%; transform: rotate(90deg); }
+  .loop-row { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step { transition: none; }
+}
+
+.brand { padding-top: 1.25rem; }
+.brand img { height: 28px; width: auto; display: block; }
+.brand .wm-dark { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand .wm-light { display: none; } :root:not([data-theme="light"]) .brand .wm-dark { display: block; } }
+:root[data-theme="dark"] .brand .wm-light { display: none; }
+:root[data-theme="dark"] .brand .wm-dark { display: block; }
+
+/* give it a try */
+.try-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 2rem !important; align-items: start; }
+.try-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 1.25rem; min-width: 0; }
+.try-card > h3 { font-size: 1.1rem; font-weight: 600; }
+.try-card > .sub { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; }
+.try-steps { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: 1.1rem; counter-reset: st; }
+.try-steps > li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0.8rem; counter-increment: st; min-width: 0; }
+.try-steps > li > div { min-width: 0; }
+.try-steps > li::before { content: counter(st, decimal-leading-zero); width: 36px; height: 36px; border-radius: 8px; background: var(--copper-soft); color: var(--copper); font-weight: 600; font-size: 0.85rem; display: grid; place-items: center; }
+.try-steps h4 { margin: 0.35rem 0 0.2rem; font-size: 1rem; font-weight: 600; color: var(--strong); }
+.try-steps p { font-size: 0.95rem; }
+.try-steps .path { font-weight: 500; color: var(--strong); }
+.cmd { margin-top: 0.6rem; display: flex; flex-direction: column; min-width: 0; }
+.cmd pre { margin: 0; background: var(--term-bg); color: var(--term-ink); font-family: var(--mono); font-size: 0.78rem; line-height: 1.55; border-radius: 8px; padding: 0.8rem 0.9rem; overflow-x: auto; white-space: pre; }
+.cmd button { order: -1; align-self: flex-end; margin-bottom: 0.3rem; font: 500 0.75rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.cmd button:hover { background: var(--copper-soft); }
+.prompts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem !important; }
+.prompts .try-card p.q { font-size: 0.93rem; margin-top: 0.5rem; }
+.prompts .try-card p.a { color: var(--muted); font-size: 0.88rem; margin-top: 0.6rem; }
+.try-note { color: var(--muted); font-size: 0.92rem; }
+@media (max-width: 820px) { .try-grid, .prompts { grid-template-columns: minmax(0, 1fr); } }
+
+/* bsp section */
+.tryloop { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; counter-reset: tl; }
+.tryloop li { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 0.8rem 0.9rem; min-width: 0; counter-increment: tl; }
+.tryloop li::before { content: counter(tl, decimal-leading-zero); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: var(--copper-soft); color: var(--copper); font-weight: 600; font-size: 0.78rem; margin-bottom: 0.45rem; }
+.tryloop h3 { font-size: 0.98rem; font-weight: 600; }
+.tryloop p { color: var(--muted); font-size: 0.88rem; margin-top: 0.25rem; }
+.tryloop li.fb { border-color: var(--copper); }
+.ba { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1rem; margin-top: 2rem !important; }
+.ba article { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 1.1rem 1.2rem; min-width: 0; }
+.ba h3 { font-size: 1.02rem; font-weight: 600; margin-top: 0.5rem; }
+.ba p { color: var(--muted); font-size: 0.93rem; margin-top: 0.4rem; }
+.ba pre { margin: 0.7rem 0 0; background: var(--term-bg); color: var(--term-ink); font-family: var(--mono); font-size: 0.74rem; line-height: 1.5; border-radius: 8px; padding: 0.7rem 0.8rem; overflow-x: auto; white-space: pre; }
+.pill { display: inline-block; font-size: 0.75rem; font-weight: 600; border-radius: 6px; padding: 0.1rem 0.5rem; white-space: nowrap; }
+.pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.pill.board { background: var(--warn-bg); color: var(--warn-fg); }
+.pill.plan { background: var(--plan-bg); color: var(--plan-fg); }
+.pill.accent { background: var(--copper-soft); color: var(--copper); }
+.lab { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.6rem; margin-top: 1.25rem !important; }
+.lab div { border-top: 1px solid var(--line); padding-top: 0.5rem; min-width: 0; }
+.lab b { display: block; font-weight: 600; font-size: 0.93rem; color: var(--strong); }
+.lab span { display: block; color: var(--muted); font-size: 0.85rem; }
+table.map td, table.map th { font-size: 0.9rem; }
+table.map td:first-child { font-family: var(--mono); font-weight: 500; color: var(--copper); width: 15%; }
+table.map td p { margin-top: 0.3rem; color: var(--muted); font-size: 0.84rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; color: var(--muted); font-size: 0.85rem; margin-top: 0.75rem !important; align-items: center; }
+@media (max-width: 900px) { .tryloop { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .ba { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 520px) { .tryloop { grid-template-columns: minmax(0,1fr); } }
+
+/* restructure: loop, challenges, inside, steps, closing band */
+.fig { margin-top: 2rem !important; overflow-x: auto; }
+.fig svg { display: block; width: 100%; height: auto; min-width: 720px; }
+.challenge .q { font-size: 0.875rem; font-weight: 600; color: var(--copper); }
+.answer { font-size: 1.2rem; font-weight: 600; color: var(--copper); max-width: 60ch; }
+.chain { display: grid; grid-template-columns: minmax(0,1fr) 2.5rem minmax(0,1.3fr) 2.5rem minmax(0,1fr); align-items: stretch; margin-top: 2rem !important; }
+.chain .arrow { display: grid; place-items: center; color: var(--signal); font-size: 1.6rem; font-weight: 700; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); padding: 1rem 1.1rem; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.box.hi { border: 2px solid var(--signal); }
+.box.bridge { border: 2px dashed var(--signal); background: var(--copper-soft); }
+.box h3 { font-size: 1.1rem; }
+.box p { color: var(--muted); font-size: 0.95rem; }
+.box .tag { align-self: flex-start; font-size: 0.75rem; font-weight: 600; border-radius: 6px; padding: 0.1rem 0.5rem; background: var(--copper-soft); color: var(--copper); }
+.box pre, .mini { margin: 0; background: var(--term-bg); color: var(--term-ink); font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; border-radius: 8px; padding: 0.7rem 0.8rem; overflow-x: auto; white-space: pre; }
+.box .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0.6rem; }
+.box .pair div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.55rem 0.7rem; }
+.box .pair b { display: block; color: var(--strong); font-size: 0.95rem; }
+.box .pair span { color: var(--muted); font-size: 0.85rem; }
+.ops { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 1.5rem; margin-top: 2rem !important; align-items: start; }
+.overlay div { padding: 0.9rem 1rem; }
+.overlay .top { background: var(--copper-soft); border: 2px solid var(--signal); border-radius: 8px 8px 0 0; }
+.overlay .bottom { background: var(--surface); border: 1px solid var(--line); border-top: none; border-radius: 0 0 8px 8px; }
+.overlay b { display: block; color: var(--strong); }
+.overlay span { color: var(--muted); font-size: 0.92rem; }
+.opgroups { display: grid; gap: 0.8rem; }
+.opgroups > div { display: grid; grid-template-columns: 6rem minmax(0,1fr); gap: 0.8rem; align-items: baseline; }
+.opgroups b { color: var(--strong); }
+.opgroups .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.opgroups code { background: var(--copper-soft); color: var(--copper); border-radius: 6px; padding: 0.15rem 0.5rem; font-size: 0.85rem; }
+.kgrid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0.75rem; margin-top: 2rem !important; }
+.steps2 { display: grid; gap: 0.75rem; margin-top: 2rem !important; }
+.srow { display: grid; grid-template-columns: 2.6rem minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 1rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1rem; }
+.srow.dashed { background: transparent; border: 2px dashed var(--slow); }
+.srow .n { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--signal); color: #fff; font-weight: 700; display: grid; place-items: center; }
+.srow .n.maybe { background: var(--plan-bg); color: var(--plan-fg); }
+.srow .n.done { background: var(--ok-bg); color: var(--ok-fg); }
+.srow h3 { font-size: 1.05rem; }
+.srow p { color: var(--muted); font-size: 0.92rem; }
+.srow pre { margin: 0; background: var(--term-bg); color: var(--term-ink); font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; border-radius: 8px; padding: 0.6rem 0.8rem; overflow-x: auto; white-space: pre; min-width: 0; }
+.srow pre .c { color: var(--term-dim); }
+.openpts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0.75rem; margin-top: 2rem !important; }
+.closing { margin-top: 2.5rem !important; background: var(--copper-soft); border: 2px solid var(--signal); border-radius: 12px; padding: 1.4rem 1.8rem; display: grid; grid-template-columns: minmax(0, 1.6fr) 2px minmax(0, 1fr); gap: 1.8rem; align-items: start; }
+.closing .sep { background: var(--line); align-self: stretch; }
+.closing .lbl { font-size: 0.9rem; font-weight: 700; color: var(--copper); }
+.closing .lbl.d { color: var(--muted); }
+.closing .big { display: block; font-size: clamp(1.3rem, 2.7vw, 2.1rem); font-weight: 700; letter-spacing: -0.01em; color: var(--copper); white-space: nowrap; line-height: 1.15; margin-top: 0.2rem; }
+.closing .mid { display: block; font-size: clamp(1.2rem, 2.4vw, 1.75rem); font-weight: 700; color: var(--strong); overflow-wrap: anywhere; line-height: 1.15; margin-top: 0.2rem; }
+.closing .small { color: var(--muted); font-size: 0.92rem; margin-top: 0.4rem; }
+@media (max-width: 900px) {
+  .chain { grid-template-columns: minmax(0,1fr); }
+  .chain .arrow { transform: rotate(90deg); height: 2rem; }
+  .ops, .openpts { grid-template-columns: minmax(0,1fr); }
+  .kgrid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .srow { grid-template-columns: 2.6rem minmax(0,1fr); }
+  .srow pre { grid-column: 1 / -1; }
+  .closing { grid-template-columns: minmax(0,1fr); }
+  .closing .sep { display: none; }
+  .closing .big { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) { .kgrid { grid-template-columns: minmax(0,1fr); } .box .pair { grid-template-columns: minmax(0,1fr); } }
+
+.vs text{font-family:var(--body);fill:var(--ink);font-size:17px}
+.vs .card{fill:var(--surface);stroke:var(--line);stroke-width:1}
+.vs .loop{fill:none;stroke:var(--signal);stroke-width:6}
+.vs .halo{fill:none;stroke:var(--signal);stroke-opacity:.14;stroke-width:28}
+.vs .head{fill:var(--signal)}
+.vs .ub{fill:var(--copper-soft)}
+.vs .rb{fill:var(--bg);stroke:var(--line);stroke-width:1}
+.vs .strong{fill:var(--strong);font-weight:700}
+.vs .muted{fill:var(--muted)}
+.vs .acc{fill:var(--copper);font-weight:700}
+.vs .mono{font-family:var(--mono);font-size:15px}
+.vs .term{fill:var(--term-bg)}
+.vs .termtxt{fill:var(--term-dim);font-family:var(--mono);font-size:14px}
+.vs .cell{fill:var(--cell)}
+.vs .bridge{fill:var(--copper-soft);stroke:var(--signal);stroke-width:2.5;stroke-dasharray:9 7}
+.vs .pill{fill:var(--surface);stroke:var(--line);stroke-width:1}
+.vs .dot{fill:var(--surface);stroke:var(--signal);stroke-width:5}
+.vs .layer{fill:var(--copper-soft);stroke:var(--signal);stroke-width:2}
+.vs .ghost{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:7 6}
+.vs .sock{fill:var(--term-bg)}
+.vs .ln{stroke:var(--signal);stroke-width:4;fill:none}
+.vs .lnm{stroke:var(--muted);stroke-width:2.5;stroke-dasharray:8 7;fill:none}
+@media (prefers-reduced-motion: reduce){ .vs .dot{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap brand"><img class="wm-light" alt="pantacor ai" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJMYXllcl8xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjYiIGhlaWdodD0iMjciIHZpZXdCb3g9IjAgMCAxNjYgMjciPjxnPjxyZWN0IHg9IjkiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTIiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTgiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMjEiIHk9IjMiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjMiIGhlaWdodD0iMyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOSAwKSByb3RhdGUoOTApIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjMiIHk9IjIxIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5IDQ1KSByb3RhdGUoMTgwKSIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIyMSIgeT0iMjEiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNDUpIHJvdGF0ZSgtOTApIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjYiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTUiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iOSIgeT0iMTIiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTIiIHk9IjE1IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjE4IiB5PSIxNSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSI2IiB5PSIxNSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIxNSIgeT0iMTIiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iOSIgeT0iMTgiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTUiIHk9IjE4IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjEyIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjEyIiB5PSIyNCIgd2lkdGg9IjMiIGhlaWdodD0iMyIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIyNCIgeT0iMTIiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM5IC0xMikgcm90YXRlKDkwKSIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIwIiB5PSIxMiIgd2lkdGg9IjMiIGhlaWdodD0iMyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUgMTIpIHJvdGF0ZSg5MCkiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PC9nPjxnPjxjaXJjbGUgY3g9IjE1Mi44MjUiIGN5PSIxMy44MjUiIHI9IjYuMzM4IiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojMmEyZjM4O3N0cm9rZS13aWR0aDoxLjc3NTsiLz48cmVjdCB4PSIxNTguMjc1IiB5PSI2LjYiIHdpZHRoPSIxLjc3NSIgaGVpZ2h0PSIxNC40NTAiIHN0eWxlPSJmaWxsOiMyYTJmMzg7Ii8+PHJlY3QgeD0iMTYzLjA1MCIgeT0iNi42IiB3aWR0aD0iMS43NzUiIGhlaWdodD0iMTQuNDUwIiBzdHlsZT0iZmlsbDojMmEyZjM4OyIvPjxjaXJjbGUgY3g9IjE2My45MzciIGN5PSIyLjc1IiByPSIxLjIiIHN0eWxlPSJmaWxsOiMyYTJmMzg7Ii8+PC9nPjxnPjxwYXRoIGQ9Ik0zMy45NjU5LDYuOTQzN2gzLjA0Mjl2Mi4wMDAzYzEuMTI3LTEuNTIxMiwyLjgxNzUtMi4zMzg0LDQuODQ2MS0yLjMzODQsMy44ODgyLDAsNi41OTMsMy4wMTQ2LDYuNTkzLDcuMzgxOXMtMi43MDQ4LDcuMzgxOS02LjU2NSw3LjM4MTljLTIuMDAwMywwLTMuNjYyNS0uODE3Mi00Ljg3NDItMi4zNjY3djcuNjYzN2gtMy4wNDI5VjYuOTQzN1ptMTEuMzU0OCw3LjA0MzhjMC0yLjY3NjgtMS42OTA1LTQuNDgtNC4yMjY2LTQuNDhzLTQuMjI2LDEuNzc1Mi00LjIyNiw0LjQ4LDEuNjkwNSw0LjQ4LDQuMjI2LDQuNDgsNC4yMjY2LTEuODAzMiw0LjIyNjYtNC40OFoiIHN0eWxlPSJmaWxsOiMyYTJmMzg7Ii8+PHBhdGggZD0iTTU1Ljg4NzUsNi42MDU2YzMuOTQ0NSwwLDUuODg4OCwxLjgzMTUsNS44ODg4LDUuNDk0djguOTMxN2gtMy4wNDI5di0xLjk0NDJjLS45NTgsMS40MzcxLTIuNTM1OCwyLjI4MjMtNC40Nzk3LDIuMjgyMy0yLjg0NTksMC00Ljc2MTgtMS44MzE1LTQuNzYxOC00LjQyMzcsMC0yLjQyMjgsMS43MTg4LTQuMTEzMyw0LjUwOC00LjM2N2wzLjkxNjItLjM5NDVjLjU5MTgtLjA1NjQsLjgxNzItLjI1MzQsLjgxNzItLjY0ODJ2LS4zMDk4YzAtMS4xODM0LTEuMDE0My0xLjg4NzYtMi43ODkyLTEuODg3Ni0xLjk0NDIsMC0zLjI0MDMsLjgxNjktMy41Nzg0LDIuMTk3NGwtMi40NTE0LTEuNTQ5NWMuNzMyOS0yLjE5NzcsMi44MTc1LTMuMzgxLDUuOTczMi0zLjM4MVptLTEuMjExNCw4LjQyNDJjLTEuMjk2MSwuMTQxLTIuMDI4NiwuODE3Mi0yLjAyODYsMS44MzE1LDAsMS4xMjcsLjg3MzMsMS44MzE1LDIuMzEwNCwxLjgzMTUsMi4xNDEzLDAsMy43NzU1LTEuNDkzNCwzLjc3NTUtMy4zNTN2LS44MTY5bC00LjA1NzIsLjUwNjhaIiBzdHlsZT0iZmlsbDojMmEyZjM4OyIvPjxwYXRoIGQ9Ik02NC4yLDYuOTQzN2gyLjk1ODJ2Mi4xNDEzYzEuMDcxLTEuNjYyMiwyLjcwNDgtMi40Nzk0LDQuNjQ5MS0yLjQ3OTQsMy4yNCwwLDUuMDk5OSwyLjExMyw1LjA5OTksNS43NzYxdjguNjQ5NmgtMy4wOTk2VjEyLjkxNjljMC0yLjIyNTctMS4wNzA0LTMuNDM3NC0zLjA3MDktMy40Mzc0LTIuMjgyLDAtMy40OTM3LDEuNjkwNS0zLjQ5MzcsNC45MDI1djYuNjQ5NGgtMy4wNDI5VjYuOTQzN1oiIHN0eWxlPSJmaWxsOiMyYTJmMzg7Ii8+PHBhdGggZD0iTTg0LjUxNCwyMS4xNzI0Yy0yLjU5MjEsMC00LjAwMDYtMS4xNTUzLTQuMDAwNi00LjI1NDZ2LTcuMzgxOWgtMi42NzY4di0yLjU5MjFoMi42NzY4VjMuMTY4MmgzLjA0Mjl2My43NzU1aDMuNzE5MXYyLjU5MjFoLTMuNzE5MXY3LjE4NDVjMCwuOTg2MywuNDIyNSwxLjQ5MzQsMS41MjEyLDEuNDkzNCwuNzMyOSwwLDEuMjY4LS4wODQ0LDIuMTY5Ni0uMjI1NHYyLjc4OTJjLS44NzMzLC4yNTM3LTEuODMxNSwuMzk0OC0yLjczMzIsLjM5NDhaIiBzdHlsZT0iZmlsbDojMmEyZjM4OyIvPjxwYXRoIGQ9Ik05NC43MTY0LDYuNjA1NmMzLjk0NDUsMCw1Ljg4ODUsMS44MzE1LDUuODg4NSw1LjQ5NHY4LjkzMTdoLTMuMDQyOXYtMS45NDQyYy0uOTU4LDEuNDM3MS0yLjUzNTgsMi4yODIzLTQuNDgsMi4yODIzLTIuODQ1NSwwLTQuNzYxNS0xLjgzMTUtNC43NjE1LTQuNDIzNywwLTIuNDIyOCwxLjcxODUtNC4xMTMzLDQuNTA4LTQuMzY3bDMuOTE2NS0uMzk0NWMuNTkxNS0uMDU2NCwuODE2OS0uMjUzNCwuODE2OS0uNjQ4MnYtLjMwOThjMC0xLjE4MzQtMS4wMTQzLTEuODg3Ni0yLjc4OTUtMS44ODc2LTEuOTQzOSwwLTMuMjQsLjgxNjktMy41NzgxLDIuMTk3NGwtMi40NTExLTEuNTQ5NWMuNzMyMi0yLjE5NzcsMi44MTc1LTMuMzgxLDUuOTczMi0zLjM4MVptLTEuMjExNyw4LjQyNDJjLTEuMjk2MSwuMTQxLTIuMDI4NiwuODE3Mi0yLjAyODYsMS44MzE1LDAsMS4xMjcsLjg3MzYsMS44MzE1LDIuMzEwNCwxLjgzMTUsMi4xNDEzLDAsMy43NzU1LTEuNDkzNCwzLjc3NTUtMy4zNTN2LS44MTY5bC00LjA1NzIsLjUwNjhaIiBzdHlsZT0iZmlsbDojMmEyZjM4OyIvPjxwYXRoIGQ9Ik0xMDkuNTA5Miw2LjYwNTZjMi4wODUsMCwzLjg2MDIsLjcwNDUsNS4yMTI2LDIuMDU2OWwtMS44MzE1LDIuMzk0N2MtMS4wNzA3LS45ODYzLTIuMTk3Ny0xLjQ5MzEtMy40NjU0LTEuNDkzMS0yLjUzNjEsMC00LjI1NDYsMS44MDMyLTQuMjU0Niw0LjQyMzQsMCwyLjU5MjEsMS43NDY5LDQuNDIzNCw0LjIyNjMsNC40MjM0LDEuMzI0MSwwLDIuNTYzOC0uNTM1MiwzLjYzNDgtMS41NDk1bDEuNzQ2NiwyLjQyMzFjLTEuMzUyNCwxLjM1MjQtMy4yNCwyLjA4NS01LjM4MTMsMi4wODUtNC4zNjcsMC03LjM1MzktMi45ODY2LTcuMzUzOS03LjM1MzlzMy4wNzEzLTcuNDA5OSw3LjQ2NjYtNy40MDk5WiIgc3R5bGU9ImZpbGw6IzJhMmYzODsiLz48cGF0aCBkPSJNMTIyLjU4MzQsNi42MDU2YzQuMjgyNiwwLDcuNDY2MywzLjA3MTMsNy40NjYzLDcuMzgxOXMtMy4xODM2LDcuMzgxOS03LjQ2NjMsNy4zODE5LTcuNDY2My0zLjA3MTMtNy40NjYzLTcuMzgxOSwzLjE4MzYtNy4zODE5LDcuNDY2My03LjM4MTlabTAsMi45NTg2Yy0yLjUzNTgsMC00LjMzOSwxLjgwMzItNC4zMzksNC40MjM0czEuODAzMiw0LjQyMzQsNC4zMzksNC40MjM0LDQuMzM5LTEuODAzMiw0LjMzOS00LjQyMzQtMS44MDMyLTQuNDIzNC00LjMzOS00LjQyMzRaIiBzdHlsZT0iZmlsbDojMmEyZjM4OyIvPjxwYXRoIGQ9Ik0xMzguODk4Myw2LjYwNTZjLjUwNzUsMCwuOTI5OSwuMDU2NCwxLjM4MDcsLjE2OTF2My4yNDAzYy0uNDc5MS0uMTEyNy0uOTg2LS4xOTc0LTEuNTQ5NS0uMTk3NC0yLjgxNzUsMC0zLjg2MDIsMS43NzUyLTMuODYwMiw0Ljc2MTV2Ni40NTIzaC0zLjA0MjlWNi45NDM3aDIuOTMwMnYyLjIyNTdjLjg0NTMtMS42MDU4LDIuMTY5Ni0yLjU2MzgsNC4xNDE2LTIuNTYzOFoiIHN0eWxlPSJmaWxsOiMyYTJmMzg7Ii8+PC9nPjwvc3ZnPg=="><img class="wm-dark" alt="" aria-hidden="true" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJMYXllcl8xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjYiIGhlaWdodD0iMjciIHZpZXdCb3g9IjAgMCAxNjYgMjciPjxnPjxyZWN0IHg9IjkiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTIiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTgiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMjEiIHk9IjMiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjMiIGhlaWdodD0iMyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOSAwKSByb3RhdGUoOTApIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjMiIHk9IjIxIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5IDQ1KSByb3RhdGUoMTgwKSIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIyMSIgeT0iMjEiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNDUpIHJvdGF0ZSgtOTApIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjYiIHk9IjkiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTUiIHk9IjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iOSIgeT0iMTIiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTIiIHk9IjE1IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjE4IiB5PSIxNSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSI2IiB5PSIxNSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIxNSIgeT0iMTIiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iOSIgeT0iMTgiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PHJlY3QgeD0iMTUiIHk9IjE4IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjEyIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBzdHlsZT0iZmlsbDojNmM2M2ZmOyIvPjxyZWN0IHg9IjEyIiB5PSIyNCIgd2lkdGg9IjMiIGhlaWdodD0iMyIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIyNCIgeT0iMTIiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM5IC0xMikgcm90YXRlKDkwKSIgc3R5bGU9ImZpbGw6IzZjNjNmZjsiLz48cmVjdCB4PSIwIiB5PSIxMiIgd2lkdGg9IjMiIGhlaWdodD0iMyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUgMTIpIHJvdGF0ZSg5MCkiIHN0eWxlPSJmaWxsOiM2YzYzZmY7Ii8+PC9nPjxnPjxjaXJjbGUgY3g9IjE1Mi44MjUiIGN5PSIxMy44MjUiIHI9IjYuMzM4IiBzdHlsZT0iZmlsbDpub25lO3N0cm9rZTojZmZmZmZmO3N0cm9rZS13aWR0aDoxLjc3NTsiLz48cmVjdCB4PSIxNTguMjc1IiB5PSI2LjYiIHdpZHRoPSIxLjc3NSIgaGVpZ2h0PSIxNC40NTAiIHN0eWxlPSJmaWxsOiNmZmZmZmY7Ii8+PHJlY3QgeD0iMTYzLjA1MCIgeT0iNi42IiB3aWR0aD0iMS43NzUiIGhlaWdodD0iMTQuNDUwIiBzdHlsZT0iZmlsbDojZmZmZmZmOyIvPjxjaXJjbGUgY3g9IjE2My45MzciIGN5PSIyLjc1IiByPSIxLjIiIHN0eWxlPSJmaWxsOiNmZmZmZmY7Ii8+PC9nPjxnPjxwYXRoIGQ9Ik0zMy45NjU5LDYuOTQzN2gzLjA0Mjl2Mi4wMDAzYzEuMTI3LTEuNTIxMiwyLjgxNzUtMi4zMzg0LDQuODQ2MS0yLjMzODQsMy44ODgyLDAsNi41OTMsMy4wMTQ2LDYuNTkzLDcuMzgxOXMtMi43MDQ4LDcuMzgxOS02LjU2NSw3LjM4MTljLTIuMDAwMywwLTMuNjYyNS0uODE3Mi00Ljg3NDItMi4zNjY3djcuNjYzN2gtMy4wNDI5VjYuOTQzN1ptMTEuMzU0OCw3LjA0MzhjMC0yLjY3NjgtMS42OTA1LTQuNDgtNC4yMjY2LTQuNDhzLTQuMjI2LDEuNzc1Mi00LjIyNiw0LjQ4LDEuNjkwNSw0LjQ4LDQuMjI2LDQuNDgsNC4yMjY2LTEuODAzMiw0LjIyNjYtNC40OFoiIHN0eWxlPSJmaWxsOiNmZmZmZmY7Ii8+PHBhdGggZD0iTTU1Ljg4NzUsNi42MDU2YzMuOTQ0NSwwLDUuODg4OCwxLjgzMTUsNS44ODg4LDUuNDk0djguOTMxN2gtMy4wNDI5di0xLjk0NDJjLS45NTgsMS40MzcxLTIuNTM1OCwyLjI4MjMtNC40Nzk3LDIuMjgyMy0yLjg0NTksMC00Ljc2MTgtMS44MzE1LTQuNzYxOC00LjQyMzcsMC0yLjQyMjgsMS43MTg4LTQuMTEzMyw0LjUwOC00LjM2N2wzLjkxNjItLjM5NDVjLjU5MTgtLjA1NjQsLjgxNzItLjI1MzQsLjgxNzItLjY0ODJ2LS4zMDk4YzAtMS4xODM0LTEuMDE0My0xLjg4NzYtMi43ODkyLTEuODg3Ni0xLjk0NDIsMC0zLjI0MDMsLjgxNjktMy41Nzg0LDIuMTk3NGwtMi40NTE0LTEuNTQ5NWMuNzMyOS0yLjE5NzcsMi44MTc1LTMuMzgxLDUuOTczMi0zLjM4MVptLTEuMjExNCw4LjQyNDJjLTEuMjk2MSwuMTQxLTIuMDI4NiwuODE3Mi0yLjAyODYsMS44MzE1LDAsMS4xMjcsLjg3MzMsMS44MzE1LDIuMzEwNCwxLjgzMTUsMi4xNDEzLDAsMy43NzU1LTEuNDkzNCwzLjc3NTUtMy4zNTN2LS44MTY5bC00LjA1NzIsLjUwNjhaIiBzdHlsZT0iZmlsbDojZmZmZmZmOyIvPjxwYXRoIGQ9Ik02NC4yLDYuOTQzN2gyLjk1ODJ2Mi4xNDEzYzEuMDcxLTEuNjYyMiwyLjcwNDgtMi40Nzk0LDQuNjQ5MS0yLjQ3OTQsMy4yNCwwLDUuMDk5OSwyLjExMyw1LjA5OTksNS43NzYxdjguNjQ5NmgtMy4wOTk2VjEyLjkxNjljMC0yLjIyNTctMS4wNzA0LTMuNDM3NC0zLjA3MDktMy40Mzc0LTIuMjgyLDAtMy40OTM3LDEuNjkwNS0zLjQ5MzcsNC45MDI1djYuNjQ5NGgtMy4wNDI5VjYuOTQzN1oiIHN0eWxlPSJmaWxsOiNmZmZmZmY7Ii8+PHBhdGggZD0iTTg0LjUxNCwyMS4xNzI0Yy0yLjU5MjEsMC00LjAwMDYtMS4xNTUzLTQuMDAwNi00LjI1NDZ2LTcuMzgxOWgtMi42NzY4di0yLjU5MjFoMi42NzY4VjMuMTY4MmgzLjA0Mjl2My43NzU1aDMuNzE5MXYyLjU5MjFoLTMuNzE5MXY3LjE4NDVjMCwuOTg2MywuNDIyNSwxLjQ5MzQsMS41MjEyLDEuNDkzNCwuNzMyOSwwLDEuMjY4LS4wODQ0LDIuMTY5Ni0uMjI1NHYyLjc4OTJjLS44NzMzLC4yNTM3LTEuODMxNSwuMzk0OC0yLjczMzIsLjM5NDhaIiBzdHlsZT0iZmlsbDojZmZmZmZmOyIvPjxwYXRoIGQ9Ik05NC43MTY0LDYuNjA1NmMzLjk0NDUsMCw1Ljg4ODUsMS44MzE1LDUuODg4NSw1LjQ5NHY4LjkzMTdoLTMuMDQyOXYtMS45NDQyYy0uOTU4LDEuNDM3MS0yLjUzNTgsMi4yODIzLTQuNDgsMi4yODIzLTIuODQ1NSwwLTQuNzYxNS0xLjgzMTUtNC43NjE1LTQuNDIzNywwLTIuNDIyOCwxLjcxODUtNC4xMTMzLDQuNTA4LTQuMzY3bDMuOTE2NS0uMzk0NWMuNTkxNS0uMDU2NCwuODE2OS0uMjUzNCwuODE2OS0uNjQ4MnYtLjMwOThjMC0xLjE4MzQtMS4wMTQzLTEuODg3Ni0yLjc4OTUtMS44ODc2LTEuOTQzOSwwLTMuMjQsLjgxNjktMy41NzgxLDIuMTk3NGwtMi40NTExLTEuNTQ5NWMuNzMyMi0yLjE5NzcsMi44MTc1LTMuMzgxLDUuOTczMi0zLjM4MVptLTEuMjExNyw4LjQyNDJjLTEuMjk2MSwuMTQxLTIuMDI4NiwuODE3Mi0yLjAyODYsMS44MzE1LDAsMS4xMjcsLjg3MzYsMS44MzE1LDIuMzEwNCwxLjgzMTUsMi4xNDEzLDAsMy43NzU1LTEuNDkzNCwzLjc3NTUtMy4zNTN2LS44MTY5bC00LjA1NzIsLjUwNjhaIiBzdHlsZT0iZmlsbDojZmZmZmZmOyIvPjxwYXRoIGQ9Ik0xMDkuNTA5Miw2LjYwNTZjMi4wODUsMCwzLjg2MDIsLjcwNDUsNS4yMTI2LDIuMDU2OWwtMS44MzE1LDIuMzk0N2MtMS4wNzA3LS45ODYzLTIuMTk3Ny0xLjQ5MzEtMy40NjU0LTEuNDkzMS0yLjUzNjEsMC00LjI1NDYsMS44MDMyLTQuMjU0Niw0LjQyMzQsMCwyLjU5MjEsMS43NDY5LDQuNDIzNCw0LjIyNjMsNC40MjM0LDEuMzI0MSwwLDIuNTYzOC0uNTM1MiwzLjYzNDgtMS41NDk1bDEuNzQ2NiwyLjQyMzFjLTEuMzUyNCwxLjM1MjQtMy4yNCwyLjA4NS01LjM4MTMsMi4wODUtNC4zNjcsMC03LjM1MzktMi45ODY2LTcuMzUzOS03LjM1MzlzMy4wNzEzLTcuNDA5OSw3LjQ2NjYtNy40MDk5WiIgc3R5bGU9ImZpbGw6I2ZmZmZmZjsiLz48cGF0aCBkPSJNMTIyLjU4MzQsNi42MDU2YzQuMjgyNiwwLDcuNDY2MywzLjA3MTMsNy40NjYzLDcuMzgxOXMtMy4xODM2LDcuMzgxOS03LjQ2NjMsNy4zODE5LTcuNDY2My0zLjA3MTMtNy40NjYzLTcuMzgxOSwzLjE4MzYtNy4zODE5LDcuNDY2My03LjM4MTlabTAsMi45NTg2Yy0yLjUzNTgsMC00LjMzOSwxLjgwMzItNC4zMzksNC40MjM0czEuODAzMiw0LjQyMzQsNC4zMzksNC40MjM0LDQuMzM5LTEuODAzMiw0LjMzOS00LjQyMzQtMS44MDMyLTQuNDIzNC00LjMzOS00LjQyMzRaIiBzdHlsZT0iZmlsbDojZmZmZmZmOyIvPjxwYXRoIGQ9Ik0xMzguODk4Myw2LjYwNTZjLjUwNzUsMCwuOTI5OSwuMDU2NCwxLjM4MDcsLjE2OTF2My4yNDAzYy0uNDc5MS0uMTEyNy0uOTg2LS4xOTc0LTEuNTQ5NS0uMTk3NC0yLjgxNzUsMC0zLjg2MDIsMS43NzUyLTMuODYwMiw0Ljc2MTV2Ni40NTIzaC0zLjA0MjlWNi45NDM3aDIuOTMwMnYyLjIyNTdjLjg0NTMtMS42MDU4LDIuMTY5Ni0yLjU2MzgsNC4xNDE2LTIuNTYzOFoiIHN0eWxlPSJmaWxsOiNmZmZmZmY7Ii8+PC9nPjwvc3ZnPgo="></div>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Yocto Project Summit · December 2026</p>
+      <h1>Vibe coding a Yocto device</h1>
+      <p class="lede">An AI coding tool is only as good as its loop: change, run, look, change again. On embedded Linux that loop takes an image build and a flash. This page shows a loop that takes seconds on a real Yocto image, with no board on your desk and no build machine: a browser is enough.</p>
+    </div>
+    <div class="hs" role="img" aria-label="One prompt on a QEMU Yocto device, with the measured time of each step">
+      <div class="hs-head"><i></i>claude.ai · a Yocto device in QEMU</div>
+      <p class="hs-prompt"><b>you</b>Serve Conway's Game of Life on my device, built with its own SDK.</p>
+      <ol class="hs-steps" id="hsSteps">
+        <li><code>describe</code><span>what the device is</span><span class="pill accent">0.17 s</span></li>
+        <li><code>dev_begin</code><span>devmode, no reboot</span><span class="pill accent">1 call</span></li>
+        <li><code>$CC life.c</code><span>built with the image's SDK</span><span class="pill accent">14 KB</span></li>
+        <li><code>apply_changes</code><span>deployed, service restarted</span><span class="pill accent">1 call</span></li>
+        <li><code>exec wget</code><span>the page answers</span><span class="pill accent">0.2 s</span></li>
+      </ol>
+      <div class="hs-result" id="hsResult"><canvas id="hsLife" width="40" height="20" aria-hidden="true"></canvas><span>http://device/<br>generation <b id="hsGen">0</b></span></div>
+    </div>
+  </div>
+</header>
+
+<section aria-labelledby="loop-h">
+  <div class="wrap">
+    <p class="eyebrow">The problem</p>
+    <h2 id="loop-h">Iterations have to be fast</h2>
+    <p class="read">A person makes a handful of attempts an hour. An AI makes dozens, and learns from each result. With a loop of build, flash, boot and serial console, most of that time is waiting. The loop below is the same change twice: once the classic way, once in devmode, where the running image takes the change in an overlay.</p>
+    <div class="loops">
+      <div class="loop-row">
+        <h3>Classic<small>new image per change</small></h3>
+        <div class="bar" aria-label="Classic loop: rebuild image, flash, boot, connect serial, test">
+          <div class="seg slow" style="flex: 46">rebuild image · 46 min from scratch</div>
+          <div class="seg slow" style="flex: 6">flash</div>
+          <div class="seg slow" style="flex: 3">boot</div>
+          <div class="seg slow" style="flex: 3">serial</div>
+        </div>
+      </div>
+      <div class="loop-row">
+        <h3>Devmode<small>change the running image</small></h3>
+        <div class="bar" aria-label="Devmode loop: build one program with the SDK, upload, apply, run">
+          <div class="seg fast" style="flex: 0 0 auto">build one file · apply · run · read logs</div>
+        </div>
+      </div>
+      <p class="scale-note">Measured on qemux86-64: a wrynose image from scratch took 46 min; describing the device takes 0.17 s; the change itself is a 14 KB program built with the SDK and deployed in one call. The classic bar is drawn to scale only for the build.</p>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="vloop-h">
+  <div class="wrap">
+    <p class="eyebrow">The idea</p>
+    <h2 id="vloop-h">The vibe loop</h2>
+    <p class="read">Ask, change, look, ask again: on the running device. You ask in a chat, in claude.ai or Claude Code. The change lands on the device in devmode, an overlay that can be thrown away. The result comes back: the page the device now serves, the logs of the new service. Claude looks and asks again. The images and SDKs come from a build that ran once, at the vendor or in CI.</p>
+    <div class="fig"><svg class="vs" viewBox="0 0 1200 500" role="img" aria-label="The vibe loop: ask, change, result, look, between a chat and the running device">
+<ellipse class="halo" cx="600" cy="250" rx="470" ry="175"/>
+<path class="loop" d="M130 250 A470 175 0 0 1 340 104 A470 175 0 0 1 860 104 A470 175 0 0 1 1070 250 A470 175 0 0 1 860 396 A470 175 0 0 1 340 396 A470 175 0 0 1 130 250"/>
+<polygon class="head" points="-14,-13 16,0 -14,13" transform="translate(340 104) rotate(-14)"/>
+<polygon class="head" points="-14,-13 16,0 -14,13" transform="translate(860 104) rotate(14)"/>
+<polygon class="head" points="14,-13 -16,0 14,13" transform="translate(860 396) rotate(14)"/>
+<polygon class="head" points="14,-13 -16,0 14,13" transform="translate(340 396) rotate(-14)"/>
+<text x="600" y="202" class="muted" text-anchor="middle" style="font-size:23px">no board on your desk</text>
+<text x="600" y="236" class="muted" text-anchor="middle" style="font-size:23px">no build machine</text>
+<text x="600" y="270" class="muted" text-anchor="middle" style="font-size:23px">no image build</text>
+<text x="600" y="304" class="muted" text-anchor="middle" style="font-size:23px">no flashing</text>
+<text x="340" y="46" class="strong" text-anchor="middle" style="font-size:26px">ask</text>
+<text x="340" y="68" class="muted" text-anchor="middle" style="font-size:16px">a prompt</text>
+<text x="860" y="46" class="strong" text-anchor="middle" style="font-size:26px">change</text>
+<text x="860" y="68" class="muted" text-anchor="middle" style="font-size:16px">in devmode</text>
+<text x="340" y="456" class="strong" text-anchor="middle" style="font-size:26px">look</text>
+<text x="340" y="478" class="muted" text-anchor="middle" style="font-size:16px">and ask again</text>
+<text x="860" y="456" class="strong" text-anchor="middle" style="font-size:26px">result</text>
+<text x="860" y="478" class="muted" text-anchor="middle" style="font-size:16px">the game, logs</text>
+<rect class="card" x="16" y="130" width="250" height="240" rx="10"/>
+<text x="34" y="160" class="muted" style="font-size:15px">You and Claude</text>
+<rect class="ub" x="56" y="174" width="192" height="86" rx="10"/>
+<text x="70" y="198" class="strong" style="font-size:17px">Serve Conway's</text>
+<text x="70" y="222" class="strong" style="font-size:17px">Game of Life on</text>
+<text x="70" y="246" class="strong" style="font-size:17px">my device</text>
+<rect class="rb" x="30" y="276" width="190" height="62" rx="10"/>
+<text x="44" y="302" style="font-size:16px">Done, it runs on</text>
+<text x="44" y="324" style="font-size:16px">the device.</text>
+<rect class="card" x="934" y="130" width="250" height="240" rx="10"/>
+<text x="954" y="168" class="strong" style="font-size:26px">Device</text>
+<text x="954" y="194" class="muted" style="font-size:16px">Yocto image with</text>
+<text x="954" y="214" class="muted" style="font-size:16px">meta-vibe</text>
+<rect class="term" x="952" y="236" width="214" height="114" rx="8"/>
+<text x="966" y="260" class="termtxt">http://device/</text>
+<rect class="cell" x="976" y="272" width="8" height="8"/>
+<rect class="cell" x="996" y="272" width="8" height="8"/>
+<rect class="cell" x="1026" y="272" width="8" height="8"/>
+<rect class="cell" x="1046" y="272" width="8" height="8"/>
+<rect class="cell" x="1066" y="272" width="8" height="8"/>
+<rect class="cell" x="1076" y="272" width="8" height="8"/>
+<rect class="cell" x="1106" y="272" width="8" height="8"/>
+<rect class="cell" x="1116" y="272" width="8" height="8"/>
+<rect class="cell" x="986" y="283" width="8" height="8"/>
+<rect class="cell" x="1006" y="283" width="8" height="8"/>
+<rect class="cell" x="1016" y="283" width="8" height="8"/>
+<rect class="cell" x="1026" y="283" width="8" height="8"/>
+<rect class="cell" x="1056" y="283" width="8" height="8"/>
+<rect class="cell" x="1106" y="283" width="8" height="8"/>
+<rect class="cell" x="1116" y="283" width="8" height="8"/>
+<rect class="cell" x="1126" y="283" width="8" height="8"/>
+<rect class="cell" x="996" y="294" width="8" height="8"/>
+<rect class="cell" x="1026" y="294" width="8" height="8"/>
+<rect class="cell" x="1076" y="294" width="8" height="8"/>
+<rect class="cell" x="1096" y="294" width="8" height="8"/>
+<rect class="cell" x="1126" y="294" width="8" height="8"/>
+<rect class="cell" x="1146" y="294" width="8" height="8"/>
+<rect class="cell" x="1096" y="305" width="8" height="8"/>
+<rect class="cell" x="1146" y="305" width="8" height="8"/>
+<rect class="cell" x="986" y="316" width="8" height="8"/>
+<rect class="cell" x="1006" y="316" width="8" height="8"/>
+<rect class="cell" x="1016" y="316" width="8" height="8"/>
+<rect class="cell" x="1026" y="316" width="8" height="8"/>
+<rect class="cell" x="1046" y="316" width="8" height="8"/>
+<rect class="cell" x="1056" y="316" width="8" height="8"/>
+<rect class="cell" x="1086" y="316" width="8" height="8"/>
+<rect class="cell" x="1146" y="316" width="8" height="8"/>
+<rect class="cell" x="1006" y="327" width="8" height="8"/>
+<rect class="cell" x="1016" y="327" width="8" height="8"/>
+<rect class="cell" x="1026" y="327" width="8" height="8"/>
+<rect class="cell" x="1036" y="327" width="8" height="8"/>
+<rect class="cell" x="1066" y="327" width="8" height="8"/>
+<rect class="cell" x="1076" y="327" width="8" height="8"/>
+<circle class="dot" cx="130" cy="250" r="10"><animateMotion dur="9s" repeatCount="indefinite" path="M0 0 A470 175 0 0 1 940 0 A470 175 0 0 1 0 0"/></circle>
+</svg></div>
+    <p class="read">That loop raises four questions. The next sections take them one by one.</p>
+  </div>
+</section>
+<section aria-labelledby="q1-h">
+  <div class="wrap">
+    <p class="eyebrow">Challenge</p>
+    <h2 id="q1-h">How do we talk to the device?</h2>
+    <p class="answer">The vibe-bridge: an MCP connector for the AI, an MQTT server for the device, both in Pantahub.</p>
+    <div class="chain">
+      <div class="box"><span class="tag">the AI</span><h3>Claude</h3><p>claude.ai or Claude Code. Adds the connector once and signs in with a Pantahub account.</p></div>
+      <div class="arrow" aria-hidden="true">⇄</div>
+      <div class="box bridge"><span class="tag">vibe-bridge · Pantahub</span><div class="pair"><div><b>MCP connector</b><span>tools for the AI</span></div><div><b>MQTT server</b><span>devmode commands to the device</span></div></div></div>
+      <div class="arrow" aria-hidden="true">⇄</div>
+      <div class="box"><span class="tag">the device</span><h3>Yocto image</h3><p>The Pantahub connector keeps one MQTT session open to the Hub: the device opens the connection itself.</p></div>
+    </div>
+    <p class="read">Add the connector in claude.ai under Customize, Connectors, Add custom connector, or in Claude Code:</p>
+    <div class="cmd"><pre>claude mcp add --transport http pantahub https://api.stage.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
+  </div>
+</section>
+<section aria-labelledby="q2-h">
+  <div class="wrap">
+    <p class="eyebrow">Challenge</p>
+    <h2 id="q2-h">How does the AI build for this device?</h2>
+    <p class="answer">The device names its SDK; the registry hands out exactly that one.</p>
+    <div class="chain">
+      <div class="box"><span class="tag">the device</span><h3><code>describe</code></h3><pre>"sdk": {
+  "name": "vibe-sdk-image-qemux86-64",
+  "version": "5.0.21-…",
+  "target": "x86_64-poky-linux"
+}</pre></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box hi"><span class="tag">the registry</span><h3>Pantahub</h3><p>The SDK and the kernel source of that image, with the same name and version. One command uploads them; it checks every file and uploads nothing from another build.</p><pre>pvr sdk publish &lt;image&gt;-&lt;machine&gt;.sdk.json</pre></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><span class="tag">the AI's sandbox</span><h3><code>get_sdk_link</code></h3><p>Downloads it, installs it, builds with its compiler, or copies a package out of its sysroot.</p></div>
+    </div>
+    <div class="asks">
+      <div class="ask"><h3>Build with it</h3><p>The SDK's compiler and libraries are the image's own, so what the AI builds runs on the device as is: a 14 KB program for core2-64, in the recorded session.</p></div>
+      <div class="ask"><h3>Copy out of it</h3><p>Give the SDK the whole package set and keep the device image small. A web server the device lacks comes out of the sysroot: lighttpd and its libraries, 358 KB.</p></div>
+      <div class="ask"><h3>Find it</h3><p>The image says which SDK it was built with; the registry hands out the matching one: 545 MB, downloaded in 22 s in the recording.</p></div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="q3-h">
+  <div class="wrap">
+    <p class="eyebrow">Challenge</p>
+    <h2 id="q3-h">How does the AI look and send files?</h2>
+    <p class="answer">vibe-ops: a small set of operations, and every change goes into a devmode overlay.</p>
+    <div class="ops">
+      <div class="overlay"><div class="top"><b>devmode overlay</b><span>the changes, on /etc and /usr</span></div><div class="bottom"><b>the image</b><span>unchanged underneath</span></div>
+      <p class="read" style="margin-top:0.8rem;font-size:0.95rem"><code>end</code> with discard throws the changes away; a reboot also brings back the unchanged image.</p></div>
+      <div class="opgroups">
+        <div><b>look</b><span class="chips"><code>describe</code><code>ls</code><code>stat</code><code>get</code><code>service_status</code><code>logs</code></span></div>
+        <div><b>change</b><span class="chips"><code>put</code><code>rm</code><code>mkdir</code><code>apply</code><code>service_ctl</code></span></div>
+        <div><b>run</b><span class="chips"><code>exec</code></span></div>
+        <div><b>session</b><span class="chips"><code>begin</code><code>end</code><code>reset</code></span></div>
+        <p style="color:var(--muted);font-size:0.92rem">On the device: <code>/run/vibe-ops.sock</code>; systemd, sysvinit or BusyBox init.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="run-h">
+  <div class="wrap">
+    <p class="eyebrow">A recorded session</p>
+    <h2 id="run-h">One prompt, start to finish</h2>
+    <p class="read">A minimal Yocto image with no web server. The prompt asks for Conway's Game of Life as a web page. Every step below is a real call from a recorded run on a QEMU device; the times are the ones we measured. Press play, or click a step.</p>
+    <div class="player">
+      <div class="term">
+        <div class="term-head"><span>claude ↔ pantahub ↔ device</span>
+          <div class="controls"><button type="button" id="play">Play</button><button type="button" id="restart">Restart</button></div>
+        </div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+      <div class="device" aria-live="polite">
+        <div class="device-head"><span>vibe-minimal-image · qemux86-64</span><span class="state" id="state">committed image</span></div>
+        <div class="screen">
+          <span class="bar-url">http://device/</span>
+          <canvas id="life" width="96" height="54" aria-label="The web page the device serves"></canvas>
+          <div class="idle" id="idle">no web server on the device yet</div>
+        </div>
+        <div class="facts">
+          <div class="fact"><span>web server</span><b id="fServer">none</b></div>
+          <div class="fact"><span>services</span><b id="fSvc">69 units</b></div>
+          <div class="fact"><span>SDK</span><b id="fSdk">not fetched</b></div>
+          <div class="fact"><span>changes</span><b id="fChg">none</b></div>
+        </div>
+        <p class="logline" id="log">journal: —</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="web-h">
+  <div class="wrap">
+    <p class="eyebrow">Or keep going: a second session, from claude.ai</p>
+    <h2 id="web-h">From the browser, and then it keeps going</h2>
+    <p class="read">The same device, this time from claude.ai in a browser, with no build machine and no local tools. claude.ai fetched the device's SDK, built the game with it and deployed it. Then the conversation simply went on, one change per prompt, each built with the SDK and running on the device within the same conversation.</p>
+    <ol class="convo">
+      <li><span class="who">you</span><p>On my device sadly_simple_burro_ddrx, serve a web page that shows Conway's Game of Life, one generation per second. Copy a web server from the device's SDK, write the game in C and build it with that SDK, run it as a service, and check the page and the logs.</p></li>
+      <li class="note"><p>claude.ai notices it cannot download the SDK, because its sandbox does not allow the registry's domain.</p></li>
+      <li><span class="who">you</span><p>ok added api.stage.pantahub.com</p></li>
+      <li class="note"><p>lighttpd from the SDK's sysroot, <code>life</code> built in C with the SDK, both running as services.</p></li>
+      <li><span class="who">you</span><p>ok lets now add to the display at the bottom a pixelled streaming timeline of LOAD (uptime) usage — while the game still plays</p></li>
+      <li class="note"><p><code>life</code> rebuilt and redeployed; the page shows the load average as a pixel timeline under the game.</p></li>
+      <li><span class="who">you</span><p>lets add something that generates load in a rhythm of a rocksong</p></li>
+      <li class="note"><p>A new service, <code>rockload</code>: "CPU load in the rhythm of a rock song", 14 KB of C, built with the SDK.</p></li>
+      <li><span class="who">you</span><p>we need to slow down the bpm … so its visible … which songs are we playing? — we dont see a nice wave up and down that i would expect</p></li>
+      <li class="note"><p>Tuning on the running device: the rhythm, the timeline and the page, round after round.</p></li>
+    </ol>
+    <p class="read">Nothing here needed a Yocto build or a board on the desk. The only setup was adding the registry as a connector (Customize, Connectors) and allowing its domain in claude.ai (Settings, Capabilities, Allowed websites).</p>
+  </div>
+</section>
+<section aria-labelledby="q4-h">
+  <div class="wrap">
+    <p class="eyebrow">Challenge</p>
+    <h2 id="q4-h">How do we vibe on the kernel?</h2>
+    <p class="answer">Give the AI the image's own kernel source, and let the board boot a new kernel once and fall back by itself.</p>
+    <div class="kgrid">
+      <div class="box"><h3>Kernel source</h3><p>The patched source and .config of the image's kernel, in the registry next to the SDK.</p></div>
+      <div class="box"><h3>SDK</h3><p>Its compiler builds the kernel out of tree; its kernel tree builds modules.</p></div>
+      <div class="box"><h3>Instructions</h3><p>Each layer adds its part to the image's AGENTS.md: the BSP says how its board tries a kernel.</p></div>
+      <div class="box hi"><h3>Boot once, fall back</h3><p>On QEMU today: kexec, a watchdog for a hang, a normal reboot returns the original.</p></div>
+    </div>
+    <p class="read">The QEMU board's instructions, run with <code>exec</code>; for every board, a one-time boot is the next step: <b>boot_try</b>.</p>
+    <pre class="mini">kexec -l /usr/lib/vibe/kernel/bzImage --reuse-cmdline
+kexec -e
+uname -r</pre>
+    <h3 style="margin-top:2.5rem">The board should say how it tries a kernel</h3>
+    <div class="ba">
+      <article>
+        <span class="pill board">without instructions</span>
+        <h3>claude.ai wrote its own kexec</h3>
+        <p>We asked for a kernel with a new name on the QEMU device, whose kernel has no kexec. claude.ai built mainline 6.6.160 with the device's configuration, then a kernel module that loads it and jumps into it on the next restart. The device came back on the new kernel. Clever, and nobody checked a single step of it.</p>
+        <pre>kjump: loading out-of-tree module taints kernel.
+kjump: armed: the next restart boots
+       /usr/lib/vibe-kernel/bzImage-6.6.160-vibe
+Linux version 6.6.160-vibe ...</pre>
+      </article>
+      <article>
+        <span class="pill ok">with the BSP's instructions</span>
+        <h3>The board says how it tries a kernel</h3>
+        <p>The QEMU board's <code>AGENTS.md</code> names the kernel source of the same build, kexec and the watchdog. Measured: the new kernel answers 12.6 s after the jump, a normal reboot is back on the original in 15.4 s, and a hung kernel comes back by itself in 39.5 s.</p>
+        <pre>### Try a new kernel
+- get_artifact_link: kind kernel-source, the SDK's version
+- make bzImage with the SDK, the build's own config
+- kexec -l bzImage --reuse-cmdline &amp;&amp; kexec -e
+- a hang: the watchdog resets the board
+- any normal reboot: the original kernel</pre>
+      </article>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="api-h">
+  <div class="wrap">
+    <p class="eyebrow">The operations</p>
+    <h2 id="api-h">A small common API for coding tools</h2>
+    <p class="read">Everything the loop does uses a handful of operations. Any device that offers them can be vibe coded, whatever it runs. We propose them as a common API between AI coding harnesses and embedded Linux devices.</p>
+    <div class="api">
+      <div class="op"><h3>describe</h3><p>OS, kernel, arch, libc, init system, services, devmode folders, and which SDK matches the image.</p></div>
+      <div class="op"><h3>begin · end · reset</h3><p>Enter devmode, throw the changes away or keep them. A reboot returns to the unchanged image.</p></div>
+      <div class="op"><h3>ls · stat · get · put</h3><p>Look at files and change them inside the devmode folders.</p></div>
+      <div class="op"><h3>apply</h3><p>Several changes at once, tarballs included, then restart services.</p></div>
+      <div class="op"><h3>service_status · service_ctl</h3><p>See and restart what runs, systemd or init.d.</p></div>
+      <div class="op"><h3>exec · logs</h3><p>Run a command, read the logs since the last change.</p></div>
+      <div class="op"><h3>sdk</h3><p>Find and download the SDK and kernel source built with the image.</p></div>
+      <div class="op" style="border:2px solid var(--signal)"><h3>boot_try</h3><p>Proposed: boot a new kernel once; the board falls back by itself.</p></div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="whole-h">
+  <div class="wrap">
+    <p class="eyebrow">The whole picture</p>
+    <h2 id="whole-h">The vibe loop, through the vibe-bridge</h2>
+    <p class="read">Every turn crosses Pantahub, both ways. The SDK and the kernel source wait there for the AI to fetch.</p>
+    <div class="fig"><svg class="vs" viewBox="0 0 1200 500" role="img" aria-label="The vibe loop through the vibe-bridge: the chat reaches the device through the MCP connector and the MQTT server in Pantahub, where the SDK and the kernel source also wait; the result comes back the same way">
+<ellipse class="halo" cx="600" cy="250" rx="470" ry="175"/>
+<path class="loop" d="M130 250 A470 175 0 0 1 340 104 A470 175 0 0 1 860 104 A470 175 0 0 1 1070 250 A470 175 0 0 1 860 396 A470 175 0 0 1 340 396 A470 175 0 0 1 130 250"/>
+<polygon class="head" points="-14,-13 16,0 -14,13" transform="translate(340 104) rotate(-14)"/>
+<polygon class="head" points="-14,-13 16,0 -14,13" transform="translate(860 104) rotate(14)"/>
+<polygon class="head" points="14,-13 -16,0 14,13" transform="translate(860 396) rotate(14)"/>
+<polygon class="head" points="14,-13 -16,0 14,13" transform="translate(340 396) rotate(-14)"/>
+<rect class="bridge" x="465" y="28" width="270" height="444" rx="22"/>
+<text x="600" y="150" class="acc" text-anchor="middle" style="font-size:30px">vibe-bridge</text>
+<rect class="pill" x="525" y="172" width="150" height="38" rx="6"/>
+<text x="600" y="197" class="strong" text-anchor="middle" style="font-size:18px">MCP connector</text>
+<rect class="pill" x="535" y="222" width="130" height="38" rx="6"/>
+<text x="600" y="247" class="strong" text-anchor="middle" style="font-size:18px">MQTT server</text>
+<rect class="pill" x="577" y="272" width="46" height="38" rx="6"/>
+<text x="600" y="297" class="strong" text-anchor="middle" style="font-size:18px">SDK</text>
+<rect class="pill" x="525" y="322" width="150" height="38" rx="6"/>
+<text x="600" y="347" class="strong" text-anchor="middle" style="font-size:18px">Kernel source</text>
+<text x="600" y="400" class="muted" text-anchor="middle" style="font-size:16px">through Pantahub</text>
+<text x="340" y="46" class="strong" text-anchor="middle" style="font-size:26px">ask</text>
+<text x="340" y="68" class="muted" text-anchor="middle" style="font-size:16px">a prompt</text>
+<text x="860" y="46" class="strong" text-anchor="middle" style="font-size:26px">change</text>
+<text x="860" y="68" class="muted" text-anchor="middle" style="font-size:16px">in devmode</text>
+<text x="340" y="456" class="strong" text-anchor="middle" style="font-size:26px">look</text>
+<text x="340" y="478" class="muted" text-anchor="middle" style="font-size:16px">and ask again</text>
+<text x="860" y="456" class="strong" text-anchor="middle" style="font-size:26px">result</text>
+<text x="860" y="478" class="muted" text-anchor="middle" style="font-size:16px">the game, logs</text>
+<rect class="card" x="16" y="130" width="250" height="240" rx="10"/>
+<text x="34" y="160" class="muted" style="font-size:15px">You and Claude</text>
+<rect class="ub" x="56" y="174" width="192" height="86" rx="10"/>
+<text x="70" y="198" class="strong" style="font-size:17px">Serve Conway's</text>
+<text x="70" y="222" class="strong" style="font-size:17px">Game of Life on</text>
+<text x="70" y="246" class="strong" style="font-size:17px">my device</text>
+<rect class="rb" x="30" y="276" width="190" height="62" rx="10"/>
+<text x="44" y="302" style="font-size:16px">Done, it runs on</text>
+<text x="44" y="324" style="font-size:16px">the device.</text>
+<rect class="card" x="934" y="130" width="250" height="240" rx="10"/>
+<text x="954" y="168" class="strong" style="font-size:26px">Device</text>
+<text x="954" y="194" class="muted" style="font-size:16px">Yocto image with</text>
+<text x="954" y="214" class="muted" style="font-size:16px">meta-vibe</text>
+<rect class="term" x="952" y="236" width="214" height="114" rx="8"/>
+<text x="966" y="260" class="termtxt">http://device/</text>
+<rect class="cell" x="976" y="272" width="8" height="8"/>
+<rect class="cell" x="996" y="272" width="8" height="8"/>
+<rect class="cell" x="1026" y="272" width="8" height="8"/>
+<rect class="cell" x="1046" y="272" width="8" height="8"/>
+<rect class="cell" x="1066" y="272" width="8" height="8"/>
+<rect class="cell" x="1076" y="272" width="8" height="8"/>
+<rect class="cell" x="1106" y="272" width="8" height="8"/>
+<rect class="cell" x="1116" y="272" width="8" height="8"/>
+<rect class="cell" x="986" y="283" width="8" height="8"/>
+<rect class="cell" x="1006" y="283" width="8" height="8"/>
+<rect class="cell" x="1016" y="283" width="8" height="8"/>
+<rect class="cell" x="1026" y="283" width="8" height="8"/>
+<rect class="cell" x="1056" y="283" width="8" height="8"/>
+<rect class="cell" x="1106" y="283" width="8" height="8"/>
+<rect class="cell" x="1116" y="283" width="8" height="8"/>
+<rect class="cell" x="1126" y="283" width="8" height="8"/>
+<rect class="cell" x="996" y="294" width="8" height="8"/>
+<rect class="cell" x="1026" y="294" width="8" height="8"/>
+<rect class="cell" x="1076" y="294" width="8" height="8"/>
+<rect class="cell" x="1096" y="294" width="8" height="8"/>
+<rect class="cell" x="1126" y="294" width="8" height="8"/>
+<rect class="cell" x="1146" y="294" width="8" height="8"/>
+<rect class="cell" x="1096" y="305" width="8" height="8"/>
+<rect class="cell" x="1146" y="305" width="8" height="8"/>
+<rect class="cell" x="986" y="316" width="8" height="8"/>
+<rect class="cell" x="1006" y="316" width="8" height="8"/>
+<rect class="cell" x="1016" y="316" width="8" height="8"/>
+<rect class="cell" x="1026" y="316" width="8" height="8"/>
+<rect class="cell" x="1046" y="316" width="8" height="8"/>
+<rect class="cell" x="1056" y="316" width="8" height="8"/>
+<rect class="cell" x="1086" y="316" width="8" height="8"/>
+<rect class="cell" x="1146" y="316" width="8" height="8"/>
+<rect class="cell" x="1006" y="327" width="8" height="8"/>
+<rect class="cell" x="1016" y="327" width="8" height="8"/>
+<rect class="cell" x="1026" y="327" width="8" height="8"/>
+<rect class="cell" x="1036" y="327" width="8" height="8"/>
+<rect class="cell" x="1066" y="327" width="8" height="8"/>
+<rect class="cell" x="1076" y="327" width="8" height="8"/>
+<circle class="dot" cx="130" cy="250" r="10"><animateMotion dur="9s" repeatCount="indefinite" path="M0 0 A470 175 0 0 1 940 0 A470 175 0 0 1 0 0"/></circle>
+</svg></div>
+  </div>
+</section>
+<section aria-labelledby="inside-h">
+  <div class="wrap">
+    <p class="eyebrow">Inside the device</p>
+    <h2 id="inside-h">One part is generic, the other knows the image</h2>
+    <p class="read">meta-vibe puts two parts on the device. The connector, pantahub-devmode-mqtt-agent, speaks MQTT to the Hub and passes the devmode operations on; it knows nothing about the OS. vibe-ops, a small C program, knows this image's OS. Between them is a socket: any other connector, for another service, can use the same one.</p>
+    <div class="fig"><svg class="vs" viewBox="0 0 1200 470" role="img" aria-label="Inside the device: the generic MQTT connector, or any other connector, talks to vibe-ops over /run/vibe-ops.sock; vibe-ops knows the image's OS">
+<path class="ln" d="M380 176 V214"/><polygon class="head" points="-10,0 10,0 0,14" transform="translate(380 212)"/>
+<path class="lnm" d="M1000 176 V246 H836"/><polygon class="head" style="fill:var(--muted)" points="0,-10 0,10 -14,0" transform="translate(838 246)"/>
+<path class="ln" d="M600 278 V306"/><polygon class="head" points="-10,0 10,0 0,14" transform="translate(600 304)"/>
+<rect class="card" x="0" y="0" width="780" height="176" rx="10"/>
+<rect class="rb" x="28" y="26" width="92" height="30" rx="6"/>
+<text x="74" y="47" class="strong" text-anchor="middle" style="font-size:16px">generic</text>
+<text x="28" y="100" class="strong" style="font-size:30px">MQTT connector</text>
+<text x="28" y="136" class="mono muted">pantahub-devmode-mqtt-agent</text>
+<text x="420" y="66" style="font-size:19px">speaks MQTT to the Hub</text>
+<text x="420" y="100" style="font-size:19px">passes the devmode operations on</text>
+<text x="420" y="134" class="muted" style="font-size:19px">knows nothing about the OS</text>
+<rect class="ghost" x="820" y="1" width="379" height="174" rx="10"/>
+<text x="848" y="78" class="strong" style="font-size:22px">or any other connector</text>
+<text x="848" y="110" class="muted" style="font-size:18px">for another service:</text>
+<text x="848" y="136" class="muted" style="font-size:18px">it uses the same socket</text>
+<rect class="sock" x="364" y="214" width="472" height="64" rx="32"/>
+<text x="600" y="254" text-anchor="middle" class="mono" style="fill:var(--cell);font-size:22px">/run/vibe-ops.sock</text>
+<rect class="layer" x="0" y="318" width="1200" height="150" rx="10"/>
+<rect x="28" y="342" width="110" height="30" rx="6" style="fill:var(--signal)"/>
+<text x="83" y="363" text-anchor="middle" style="font-size:16px;fill:#fff;font-weight:700">this image</text>
+<text x="28" y="414" class="strong" style="font-size:30px">vibe-ops</text>
+<text x="28" y="446" class="acc" style="font-size:18px">knows this image's OS</text>
+<text x="420" y="370" class="acc" style="font-size:16px">init</text>
+<text x="420" y="400" class="strong" style="font-size:19px">systemd, sysvinit</text>
+<text x="420" y="426" class="strong" style="font-size:19px">or BusyBox</text>
+<text x="680" y="370" class="acc" style="font-size:16px">devmode</text>
+<text x="680" y="400" class="strong" style="font-size:19px">an overlay on</text>
+<text x="680" y="426" class="strong" style="font-size:19px">/etc and /usr</text>
+<text x="940" y="370" class="acc" style="font-size:16px">the work</text>
+<text x="940" y="400" class="strong" style="font-size:19px">files, services,</text>
+<text x="940" y="426" class="strong" style="font-size:19px">commands, logs</text>
+</svg></div>
+  </div>
+</section>
+<section aria-labelledby="yocto-h">
+  <div class="wrap">
+    <p class="eyebrow">For image makers</p>
+    <h2 id="yocto-h">Making images ready for vibe coding</h2>
+    <div class="steps2">
+      <div class="srow"><span class="n">1</span><div><h3>Include meta-vibe</h3><p>add the layer, then in local.conf</p></div><pre>IMAGE_INSTALL:append = " vibe-ops-yocto pantahub-devmode-agent"
+IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"</pre></div>
+      <div class="srow"><span class="n">2</span><div><h3>Write the instructions</h3><p>they end up in /etc/vibe-ops/AGENTS.md</p></div><pre>VIBE_AGENTS:append:myboard = \
+    " ${VIBE_AGENTS_DIR_mybsp}/myboard.md"</pre></div>
+      <div class="srow"><span class="n">3</span><div><h3>Publish the SDK</h3><p>and the kernel source, to the registry</p></div><pre>pvr sdk publish &lt;image&gt;-&lt;machine&gt;.sdk.json</pre></div>
+      <div class="srow dashed"><span class="n maybe">?</span><div><h3>Maybe: your own vibe-ops</h3><p>if your OS needs more than systemd, sysvinit or BusyBox init and overlayfs</p></div><pre>/run/vibe-ops.sock
+<span class="c"># the operations in SPEC.md, same connector</span></pre></div>
+      <div class="srow dashed"><span class="n done">✓</span><div><h3>The device names its SDK</h3><p>done for you: vibe-sdk-info writes /etc/vibe-ops/sdk.json, describe reports it</p></div><pre>"sdk": { "name": "vibe-sdk-image-qemux86-64", … }</pre></div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="open-h">
+  <div class="wrap">
+    <p class="eyebrow">Challenge it</p>
+    <h2 id="open-h">Open points</h2>
+    <div class="openpts">
+      <div class="box"><h3>A one-time boot for every board</h3><p>kexec where the drivers survive it, firmware tryboot on the Pi, a U-Boot one-shot elsewhere. Who writes it: the BSP layer?</p></div>
+      <div class="box"><h3>Changes without a restart</h3><p>Applying a file to the running container or service at once, not only after a restart.</p></div>
+      <div class="box"><h3>Keeping the work</h3><p>From a devmode session to a recipe or a real revision, without a person retyping it.</p></div>
+      <div class="box"><h3>Beyond AI</h3><p>Is this API useful for people, CI and editors too? What would you need from it?</p></div>
+    </div>
+  </div>
+</section>
+<section aria-labelledby="try-h">
+  <div class="wrap">
+    <p class="eyebrow">Try it</p>
+    <h2 id="try-h">A browser is enough</h2>
+    <div class="try-grid">
+      <article class="try-card">
+        <h3>In your browser</h3>
+        <p class="sub">claude.ai, nothing to install. About five minutes.</p>
+        <ol class="try-steps">
+          <li><div><h4>Get a Pantahub account</h4><p>The devmode tools are on the test Hub for now: sign up at <a href="https://hub.stage.pantahub.com">hub.stage.pantahub.com</a>.</p></div></li>
+          <li><div><h4>Add the connector</h4><p>In claude.ai, open <span class="path">Customize, Connectors</span>, choose <span class="path">Add, Add custom connector</span>, enter this address and sign in with your Pantahub account:</p><div class="cmd"><pre>https://api.stage.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Allow the Hub's domain</h4><p>Claude downloads the SDK from the Hub and uploads what it builds. Open <span class="path">Settings, Capabilities, Allowed websites</span>, press <span class="path">Manage</span> and add:</p><div class="cmd"><pre>api.stage.pantahub.com</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Ask Claude</h4><p>Ask it to list your devices, then try one of the prompts below. When you are done, ask it to throw the changes away, or to write a bitbake recipe that keeps them.</p></div></li>
+        </ol>
+        <p class="try-note" style="margin-top:1.1rem">With Claude Code instead:</p><div class="cmd"><pre>claude mcp add --transport http pantahub https://api.stage.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
+      </article>
+      <article class="try-card">
+        <h3>Bring a device</h3>
+        <p class="sub">Once, on a Linux machine with kas-container and Docker or Podman. The first build takes a few hours.</p>
+        <ol class="try-steps">
+          <li><div><h4>Get pvr</h4><p>Pantahub's command line tool, built from the <code>main</code> branch of pvr until <code>pvr sdk</code> is in a release (Go 1.24 or newer). A self-built pvr replaces itself with the last release on its first run unless you turn that off.</p><div class="cmd"><pre>git clone https://github.com/pantavisor/pvr pvr-src
+(cd pvr-src &amp;&amp; go build -o ~/bin/pvr ./cmd/pvr)
+export PVR_DISABLE_SELF_UPGRADE=true</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Get the layer</h4><p>The build fetches vibe-ops and the connector itself. Those repositories are private for now, so it needs your GitHub credentials in <code>~/.netrc</code>; <code>NETRC_FILE</code> hands them to kas-container.</p><div class="cmd"><pre>git clone https://github.com/pantacor/meta-vibe
+cd meta-vibe
+export NETRC_FILE=~/.netrc</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Build the image and publish its SDK</h4><p>A small QEMU image, its SDK and the source of its kernel, on Yocto wrynose. For scarthgap, use <code>kas/release/scarthgap.yaml</code> and <code>build/tmp-vibe/</code> instead.</p><div class="cmd"><pre>kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml
+export PVR_BASEURL=https://api.stage.pantahub.com
+pvr login https://api.stage.pantahub.com/auth/auth_status
+pvr sdk publish build/tmp-vibe-wrynose/deploy/images/qemux86-64/vibe-minimal-image-qemux86-64.sdk.json</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Boot it and connect it</h4><p>Start QEMU; it keeps the terminal. In a second one, log in as root (no password on this demo image) and register the device with your account.</p><div class="cmd"><pre>kas-container --runtime-args "--network host" shell kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml \
+    -c "runqemu /work/build/tmp-vibe-wrynose/deploy/images/qemux86-64/vibe-minimal-image-qemux86-64.rootfs.qemuboot.conf nographic slirp"</pre><button type="button" data-copy>Copy</button></div><div class="cmd"><pre>ssh -p 2222 root@localhost
+pantahub-devmode-agent register --user &lt;your Pantahub user name or email&gt;</pre><button type="button" data-copy>Copy</button></div><p class="try-note" style="margin-top:0.5rem">For your own board, see "Making images ready" above and the layer's README.</p></div></li>
+        </ol>
+      </article>
+    </div>
+    <h3 style="margin-top:2.5rem">Prompts to start with</h3>
+    <div class="prompts">
+      <article class="try-card"><h3>A web page</h3><p class="q">On my device &lt;name&gt;, serve a web page that shows Conway's Game of Life, one generation per second. Copy a web server from the device's SDK, write the game in C and build it with that SDK, run it as a service, and check the page and the logs.</p><p class="a">Then keep going: a load graph, a second service, a new page.</p></article>
+      <article class="try-card"><h3>A kernel module</h3><p class="q">On my device &lt;name&gt;, write a small kernel module that logs "hello from vibe" when it loads, build it with the device's SDK, load it on the device and show me dmesg.</p><p class="a">The device's own instructions say how modules are built and loaded on this board.</p></article>
+      <article class="try-card"><h3>A new kernel</h3><p class="q">On my device &lt;name&gt;, build the device's kernel with CONFIG_LOCALVERSION set to "-vibe", boot the device into it, then show me uname -r.</p><p class="a">A normal reboot brings the original kernel back.</p></article>
+    </div>
+    <div class="closing">
+      <div><p class="lbl">Start here</p><a class="big" href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a><p class="small">The layer, its README and every step.</p></div>
+      <div class="sep" aria-hidden="true"></div>
+      <div><p class="lbl d">Discuss</p><a class="mid" href="https://community.pantavisor.io">community.pantavisor.io</a></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <span>meta-vibe: <a href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a> · <a href="https://community.pantavisor.io">community.pantavisor.io</a></span>
+    <span>The sessions on this page were recorded on a QEMU device.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The recorded run, in order. t = what it took in the recording.
+  const steps = [
+    { who: "you", t: "", what: "Prompt", note: "Serve a web page with Conway's Game of Life on my device. Copy a web server from its SDK, build the game with that SDK, run it as a service, check the page and the logs." },
+    { t: "0.2 s", what: "get_devmode_context", note: "Yocto 5.0.21, x86_64, glibc, systemd, 69 services, devmode allowed; SDK vibe-sdk-image-qemux86-64", fx: { svc: "69 units" } },
+    { t: "22 s", what: "get_sdk_link → download", note: "545 MB installer from the registry, sha256 checked", fx: { sdk: "545 MB, checked" } },
+    { t: "36 s", what: "install SDK", note: "cross toolchain + sysroot, 3.2 GB, with an index of 1,705 packages", fx: { sdk: "installed" } },
+    { t: "local", what: "find lighttpd in the SDK index", note: "needs lighttpd, 3 modules and libpcre2; libc and libcrypto are already on the device" },
+    { t: "1 call", what: "dev_begin", note: "overlays over /etc and /usr, no reboot", fx: { state: "devmode" } },
+    { t: "1 call", what: "apply_changes: lighttpd bundle", note: "358 KB tarball from the sysroot, unit started", fx: { server: "lighttpd 1.4.74", chg: "5 packages", log: "lighttpd.service: Started Lighttpd Daemon." } },
+    { t: "local", what: "cross-compile life.c", note: "$CC from the SDK, 14 KB binary for core2-64" },
+    { t: "1 call", what: "apply_changes: life + unit", note: "binary and systemd unit, service restarted", fx: { chg: "5 packages + life", life: true, log: "life: world 1 seeded from /dev/urandom" } },
+    { t: "0.2 s", what: "exec: wget -qO- http://127.0.0.1/", note: "the page answers with generation 7, 274 alive", fx: { log: "life: world 1 generation 10: 279 alive" } },
+    { t: "1 call", what: "logs life.service", note: "population and load every 10 generations", fx: { log: "life: world 1 generation 20: 205 alive, load 0.69" } },
+    { who: "you", t: "", what: "Throw it away", note: "" },
+    { t: "1 call", what: "dev_end discard", note: "overlays gone, services stopped; the device runs the unchanged image", fx: { state: "committed image", server: "none", chg: "none", life: false, log: "journal: —" } },
+  ];
+
+  const list = document.getElementById("steps");
+  steps.forEach((s, i) => {
+    const li = document.createElement("li");
+    li.className = "step" + (s.who === "you" ? " who-you" : "");
+    li.innerHTML = `<span class="t">${s.who === "you" ? "you" : s.t}</span><span class="what"><b>${s.what}</b>${s.note ? `<em>${s.note}</em>` : ""}</span>`;
+    li.addEventListener("click", () => { stop(); go(i); });
+    list.appendChild(li);
+  });
+  const items = [...list.children];
+
+  const el = id => document.getElementById(id);
+  const base = { state: "committed image", server: "none", svc: "69 units", sdk: "not fetched", chg: "none", life: false, log: "journal: —" };
+  function render(i) {
+    const s = { ...base };
+    for (let k = 0; k <= i; k++) Object.assign(s, steps[k].fx || {});
+    items.forEach((li, k) => { li.classList.toggle("now", k === i); li.classList.toggle("done", k < i); });
+    el("state").textContent = s.state;
+    el("state").classList.toggle("on", s.state === "devmode");
+    el("fServer").textContent = s.server; el("fSvc").textContent = s.svc; el("fSdk").textContent = s.sdk; el("fChg").textContent = s.chg;
+    el("log").textContent = s.log.startsWith("journal") ? s.log : "journal: " + s.log;
+    setLife(s.life, s.server !== "none");
+  }
+
+  let cur = -1, timer = null;
+  function go(i) { cur = i; render(i); const li = items[i]; if (li && li.scrollIntoView && li.parentElement.scrollHeight > li.parentElement.clientHeight) li.scrollIntoView({ block: "nearest" }); }
+  function stop() { clearInterval(timer); timer = null; el("play").textContent = "Play"; }
+  function play() {
+    if (timer) return stop();
+    if (cur >= steps.length - 1) cur = -1;
+    el("play").textContent = "Pause";
+    go(cur + 1);
+    timer = setInterval(() => { if (cur >= steps.length - 1) return stop(); go(cur + 1); }, 1700);
+  }
+  el("play").addEventListener("click", play);
+  el("restart").addEventListener("click", () => { stop(); go(0); });
+
+  // Game of Life on the device screen, as the deployed program renders it.
+  const cv = el("life"), cx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  let grid = new Uint8Array(W * H), alive = false, raf = null, last = 0;
+  const cellColor = () => getComputedStyle(document.documentElement).getPropertyValue("--cell").trim() || "#8a84ff";
+  const dim = () => getComputedStyle(document.documentElement).getPropertyValue("--term-bg").trim() || "#0f141a";
+  function seed() { for (let i = 0; i < grid.length; i++) grid[i] = Math.random() < 0.31 ? 1 : 0; }
+  function step() {
+    const n = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) c += grid[((y + dy + H) % H) * W + ((x + dx + W) % W)];
+      const a = grid[y * W + x]; n[y * W + x] = c === 3 || (c === 2 && a) ? 1 : 0;
+    }
+    grid = n;
+  }
+  function draw() {
+    cx.fillStyle = dim(); cx.fillRect(0, 0, W, H);
+    cx.fillStyle = cellColor();
+    for (let i = 0; i < grid.length; i++) if (grid[i]) cx.fillRect(i % W, (i / W) | 0, 1, 1);
+  }
+  function loop(ts) { if (!alive) return; if (ts - last > 160) { step(); draw(); last = ts; } raf = requestAnimationFrame(loop); }
+  function setLife(on, server) {
+    el("idle").hidden = on;
+    el("idle").textContent = server ? "lighttpd serves the default page" : "no web server on the device yet";
+    if (on && !alive) { alive = true; seed(); draw(); if (!reduce) raf = requestAnimationFrame(loop); }
+    if (!on && alive) { alive = false; cancelAnimationFrame(raf); cx.clearRect(0, 0, W, H); }
+  }
+
+  // Hero: the steps of one prompt appear in turn, then the page runs, then it starts over.
+  const hsSteps = [...document.querySelectorAll("#hsSteps li")];
+  const hsRes = el("hsResult"), hsCv = el("hsLife"), hsCx = hsCv.getContext("2d");
+  const HW = hsCv.width, HH = hsCv.height;
+  let hsG = [], hsGen = 0, hsTimer = 0;
+  function hsSeed() { hsG = Array.from({ length: HW * HH }, () => Math.random() < 0.3 ? 1 : 0); hsGen = 0; }
+  function hsStep() {
+    const n = new Array(HW * HH).fill(0);
+    for (let y = 0; y < HH; y++) for (let x = 0; x < HW; x++) {
+      let c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) c += hsG[((y + dy + HH) % HH) * HW + (x + dx + HW) % HW];
+      const i = y * HW + x; n[i] = c === 3 || (c === 2 && hsG[i]) ? 1 : 0;
+    }
+    hsG = n; hsGen++;
+  }
+  function hsDraw() {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--term-bg").trim() || "#0f141a";
+    const fg = getComputedStyle(document.documentElement).getPropertyValue("--cell").trim() || "#8a84ff";
+    hsCx.fillStyle = bg; hsCx.fillRect(0, 0, HW, HH); hsCx.fillStyle = fg;
+    for (let i = 0; i < hsG.length; i++) if (hsG[i]) hsCx.fillRect(i % HW, (i / HW) | 0, 1, 1);
+    el("hsGen").textContent = String(hsGen);
+  }
+  function hsShow(k) { hsSteps.forEach((li, i) => li.classList.toggle("on", i < k)); hsRes.classList.toggle("on", k > hsSteps.length); }
+  hsSeed(); hsDraw();
+  if (reduce) { hsShow(hsSteps.length + 1); }
+  else {
+    let k = 0;
+    const run = () => {
+      k++;
+      if (k <= hsSteps.length + 1) { hsShow(k); hsTimer = setTimeout(run, k > hsSteps.length ? 0 : 1100); if (k > hsSteps.length) { let t = 0; const live = setInterval(() => { hsStep(); hsDraw(); if (++t >= 8) { clearInterval(live); setTimeout(() => { k = 0; hsSeed(); hsDraw(); hsShow(0); hsTimer = setTimeout(run, 700); }, 600); } }, 700); } }
+    };
+    hsShow(0); hsTimer = setTimeout(run, 900);
+  }
+
+  // Start in a filled state: the program running, so the first view shows the result.
+  go(9);
+})();
+</script>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var t = b.parentNode.querySelector('pre').textContent;
+    var done = function (ok) { b.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+    try { navigator.clipboard.writeText(t).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  });
+});
+</script>
+
+
+</body>
+</html>

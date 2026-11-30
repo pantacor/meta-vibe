@@ -18,6 +18,8 @@ The layer has two parts:
   <img src="docs/meta-vibe-architecture-light.svg" alt="A chat in Claude reaches the MQTT server through the MCP connector, and the MQTT server reaches the device. Inside the device, the generic Pantahub connector passes devmode operations over /run/vibe-ops.sock to vibe-ops, which knows the image's OS.">
 </picture>
 
+Talk companion page: https://pantacor.github.io/meta-vibe/
+
 The layer builds on Yocto wrynose (6.0, LTS) and on scarthgap (5.0, LTS). It is
 tested on qemux86-64; for other machines, add the packages to your image as
 shown in step 2.
