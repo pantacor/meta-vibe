@@ -795,9 +795,8 @@ IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"</pre></div>
           <li><div><h4>Get pvr</h4><p>Pantahub's command line tool, built from the <code>main</code> branch of pvr until <code>pvr sdk</code> is in a release (Go 1.24 or newer). A self-built pvr replaces itself with the last release on its first run unless you turn that off.</p><div class="cmd"><pre>git clone https://github.com/pantavisor/pvr pvr-src
 (cd pvr-src &amp;&amp; go build -o ~/bin/pvr ./cmd/pvr)
 export PVR_DISABLE_SELF_UPGRADE=true</pre><button type="button" data-copy>Copy</button></div></div></li>
-          <li><div><h4>Get the layer</h4><p>The build fetches vibe-ops and the connector itself. Those repositories are private for now, so it needs your GitHub credentials in <code>~/.netrc</code>; <code>NETRC_FILE</code> hands them to kas-container.</p><div class="cmd"><pre>git clone https://github.com/pantacor/meta-vibe
-cd meta-vibe
-export NETRC_FILE=~/.netrc</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Get the layer</h4><p>The build fetches vibe-ops and the connector itself.</p><div class="cmd"><pre>git clone https://github.com/pantacor/meta-vibe
+cd meta-vibe</pre><button type="button" data-copy>Copy</button></div></div></li>
           <li><div><h4>Build the image and publish its SDK</h4><p>A small QEMU image, its SDK and the source of its kernel, on Yocto wrynose. For scarthgap, use <code>kas/release/scarthgap.yaml</code> and <code>build/tmp-vibe/</code> instead.</p><div class="cmd"><pre>kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml
 export PVR_BASEURL=https://api.stage.pantahub.com
 pvr login https://api.stage.pantahub.com/auth/auth_status

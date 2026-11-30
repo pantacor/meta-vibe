@@ -16,8 +16,7 @@ GO_INSTALL = "${GO_IMPORT}/cmd/pantahub-devmode-agent"
 GOBUILDFLAGS:append = " -mod=vendor"
 GO_EXTRA_LDFLAGS = "-X ${GO_IMPORT}/internal/config.Version=${PV}"
 
-# Release build from git (the repository is private for now: give the fetcher
-# GitHub credentials, for example with kas-container and NETRC_FILE=~/.netrc).
+# Release build from git.
 # wrynose's go class defines GO_SRCURI_DESTSUFFIX; scarthgap's does not, so give it the same value
 GO_SRCURI_DESTSUFFIX ?= "${@os.path.join(os.path.basename(d.getVar('S')), 'src', d.getVar('GO_IMPORT')) + '/'}"
 SRC_URI = "git://github.com/pantacor/pantahub-devmode-mqtt-agent.git;protocol=https;branch=main;destsuffix=${GO_SRCURI_DESTSUFFIX} \
@@ -49,7 +48,7 @@ python do_unpack:append() {
 }
 
 # The init script is for sysvinit and busybox init. With systemd as the init
-# manager only the unit is installed, so systemd does not start the agent twice.
+# manager only the unit is installed, so systemd does not start the connector twice.
 PANTAHUB_SYSV_INIT = "${@bb.utils.contains('VIRTUAL-RUNTIME_init_manager', 'systemd', 'false', 'true', d)}"
 
 inherit go-mod systemd ${@'update-rc.d' if d.getVar('PANTAHUB_SYSV_INIT') == 'true' else ''}

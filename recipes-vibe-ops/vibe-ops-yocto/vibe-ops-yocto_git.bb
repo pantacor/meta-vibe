@@ -10,8 +10,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=fb9d184bf48dcb7a21f6ee5293dfe9e3"
 
 DEPENDS = "json-c"
 
-# Release build from git (the repository is private for now: give the fetcher
-# GitHub credentials, for example with kas-container and NETRC_FILE=~/.netrc).
+# Release build from git.
 SRC_URI = "git://github.com/pantacor/vibe-ops-yocto.git;protocol=https;branch=main;destsuffix=vibe-ops-yocto-src"
 SRCREV = "aeef0a6fea0f559f713b4df1ad97ba25dacab67b"
 PV = "0.1.0+git"

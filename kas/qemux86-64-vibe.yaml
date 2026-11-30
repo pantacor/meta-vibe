@@ -4,7 +4,7 @@ header:
 # A very small device image and a large SDK for it, built in one run:
 #   kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml
 #   (or kas/release/scarthgap.yaml, with build/tmp-vibe instead of build/tmp-vibe-wrynose below)
-# vibe-minimal-image is what the device runs: the agent and little else.
+# vibe-minimal-image is what the device runs: the connector and little else.
 # Its SDK is the one of vibe-sdk-image, which adds packagegroup-vibe-sdk
 # (graphics, video, audio, AI, IoT, networking, Bluetooth, web, Python, Node.js,
 # Rust, Go). Anything the device lacks is copied from that SDK's sysroot or built
@@ -17,7 +17,7 @@ header:
 # Publish the SDK with the values from
 # vibe-minimal-image-qemux86-64.sdk.json, see README.md.
 # Needs a release fragment: kas/release/scarthgap.yaml or kas/release/wrynose.yaml.
-# The agent and vibe-ops come from git; to build local copies, add kas/local-agent.yaml.
+# The connector and vibe-ops come from git; to build local copies, add kas/local-agent.yaml.
 
 machine: qemux86-64
 distro: poky

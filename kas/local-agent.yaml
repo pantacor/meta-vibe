@@ -1,7 +1,7 @@
 header:
   version: 16
 
-# Builds the agent from a local copy in agent-src/ and vibe-ops-yocto from
+# Builds the connector from a local copy in agent-src/ and vibe-ops-yocto from
 # vibe-ops-yocto-src/ instead of git, for example a clone or an rsync of yours:
 #   rsync -a --delete --exclude .git --delete-excluded --filter=':- .gitignore' ~/pantahub-devmode-mqtt-agent/ agent-src/
 #   rsync -a --delete --exclude .git --delete-excluded --filter=':- .gitignore' ~/vibe-ops-yocto/ vibe-ops-yocto-src/

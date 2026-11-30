@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img">
+<title>The vibe loop</title>
+<desc>Ask, change, result, look: you ask Claude in a chat, the change lands on the running device in devmode, the result comes back and Claude looks and asks again. No board on your desk, no build machine, no image build, no flashing.</desc>
+<defs><style>text{font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;fill:#dee2e6;font-size:18px}
+.bg{fill:#262a2f}
+.card{fill:#2f353c;stroke:#464d55;stroke-width:1.5}
+.loop{fill:none;stroke:#8a84ff;stroke-width:6}
+.halo{fill:none;stroke:#363552;stroke-width:28}
+.head{fill:#8a84ff}
+.headm{fill:#94a3b8}
+.ub{fill:#3a3a5c}
+.rb{fill:#262a2f;stroke:#464d55;stroke-width:1}
+.strong{fill:#f8f9fa;font-weight:700}
+.muted{fill:#94a3b8}
+.acc{fill:#a5a0ff;font-weight:700}
+.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace}
+.term{fill:#0f141a}
+.termtxt{fill:#94a3b8;font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;font-size:15px}
+.cell{fill:#8a84ff}
+.bridge{fill:#3a3a5c;stroke:#8a84ff;stroke-width:2.5;stroke-dasharray:9 7}
+.pill{fill:#2f353c;stroke:#464d55;stroke-width:1.5}
+.layer{fill:#3a3a5c;stroke:#8a84ff;stroke-width:2}
+.ghost{fill:none;stroke:#94a3b8;stroke-width:1.5;stroke-dasharray:7 6}
+.ln{stroke:#8a84ff;stroke-width:4;fill:none}
+.lnm{stroke:#94a3b8;stroke-width:2.5;stroke-dasharray:8 7;fill:none}
+.sep{stroke:#8a84ff;stroke-width:1.5;stroke-dasharray:4 5;fill:none}
+.badge{fill:#8a84ff}
+.badgetxt{fill:#ffffff;font-weight:700;font-size:17px}
+.socktxt{fill:#8a84ff;font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;font-size:23px}</style></defs>
+<rect class="bg" x="0" y="0" width="1200" height="540" rx="14"/>
+<ellipse class="halo" cx="600" cy="270" rx="470" ry="180"/>
+<path class="loop" d="M130 270 A470 180 0 0 1 340 120 A470 180 0 0 1 860 120 A470 180 0 0 1 1070 270 A470 180 0 0 1 860 420 A470 180 0 0 1 340 420 A470 180 0 0 1 130 270"/>
+<polygon class="head" points="-14,-13 16,0 -14,13" transform="translate(340 120) rotate(-14)"/>
+<polygon class="head" points="-14,-13 16,0 -14,13" transform="translate(860 120) rotate(14)"/>
+<polygon class="head" points="14,-13 -16,0 14,13" transform="translate(860 420) rotate(14)"/>
+<polygon class="head" points="14,-13 -16,0 14,13" transform="translate(340 420) rotate(-14)"/>
+<text x="600" y="222" class="muted" text-anchor="middle" style="font-size:23px">no board on your desk</text>
+<text x="600" y="258" class="muted" text-anchor="middle" style="font-size:23px">no build machine</text>
+<text x="600" y="294" class="muted" text-anchor="middle" style="font-size:23px">no image build</text>
+<text x="600" y="330" class="muted" text-anchor="middle" style="font-size:23px">no flashing</text>
+<text x="340" y="40" class="strong" text-anchor="middle" style="font-size:27px">ask</text>
+<text x="340" y="64" class="muted" text-anchor="middle" style="font-size:18px">a prompt</text>
+<text x="860" y="40" class="strong" text-anchor="middle" style="font-size:27px">change</text>
+<text x="860" y="64" class="muted" text-anchor="middle" style="font-size:18px">in devmode</text>
+<text x="340" y="488" class="strong" text-anchor="middle" style="font-size:27px">look</text>
+<text x="340" y="512" class="muted" text-anchor="middle" style="font-size:18px">and ask again</text>
+<text x="860" y="488" class="strong" text-anchor="middle" style="font-size:27px">result</text>
+<text x="860" y="512" class="muted" text-anchor="middle" style="font-size:18px">the page, the logs</text>
+<rect class="card" x="16" y="150" width="262" height="240" rx="10"/>
+<text x="34" y="182" class="muted" style="font-size:17px">You and Claude</text>
+<rect class="ub" x="52" y="196" width="210" height="88" rx="10"/>
+<text x="66" y="222" class="strong" style="font-size:18px">Serve Conway's</text>
+<text x="66" y="247" class="strong" style="font-size:18px">Game of Life on</text>
+<text x="66" y="272" class="strong" style="font-size:18px">my device</text>
+<rect class="rb" x="30" y="298" width="200" height="72" rx="10"/>
+<text x="44" y="327" style="font-size:17px">Done, it runs on</text>
+<text x="44" y="352" style="font-size:17px">the device.</text>
+<rect class="card" x="922" y="150" width="262" height="240" rx="10"/>
+<text x="942" y="188" class="strong" style="font-size:27px">Device</text>
+<text x="942" y="214" class="muted" style="font-size:17px">Yocto image</text>
+<text x="942" y="236" class="muted" style="font-size:17px">with meta-vibe</text>
+<rect class="term" x="940" y="256" width="226" height="116" rx="8"/>
+<text x="954" y="280" class="termtxt">http://device/</text>
+<rect class="cell" x="964" y="292" width="8" height="8"/>
+<rect class="cell" x="984" y="292" width="8" height="8"/>
+<rect class="cell" x="1014" y="292" width="8" height="8"/>
+<rect class="cell" x="1034" y="292" width="8" height="8"/>
+<rect class="cell" x="1054" y="292" width="8" height="8"/>
+<rect class="cell" x="1064" y="292" width="8" height="8"/>
+<rect class="cell" x="1094" y="292" width="8" height="8"/>
+<rect class="cell" x="1104" y="292" width="8" height="8"/>
+<rect class="cell" x="964" y="304" width="8" height="8"/>
+<rect class="cell" x="984" y="304" width="8" height="8"/>
+<rect class="cell" x="994" y="304" width="8" height="8"/>
+<rect class="cell" x="1004" y="304" width="8" height="8"/>
+<rect class="cell" x="1034" y="304" width="8" height="8"/>
+<rect class="cell" x="1084" y="304" width="8" height="8"/>
+<rect class="cell" x="1094" y="304" width="8" height="8"/>
+<rect class="cell" x="1104" y="304" width="8" height="8"/>
+<rect class="cell" x="964" y="316" width="8" height="8"/>
+<rect class="cell" x="994" y="316" width="8" height="8"/>
+<rect class="cell" x="1044" y="316" width="8" height="8"/>
+<rect class="cell" x="1064" y="316" width="8" height="8"/>
+<rect class="cell" x="1094" y="316" width="8" height="8"/>
+<rect class="cell" x="1114" y="316" width="8" height="8"/>
+<rect class="cell" x="1054" y="328" width="8" height="8"/>
+<rect class="cell" x="1104" y="328" width="8" height="8"/>
+<rect class="cell" x="1134" y="328" width="8" height="8"/>
+<rect class="cell" x="954" y="340" width="8" height="8"/>
+<rect class="cell" x="964" y="340" width="8" height="8"/>
+<rect class="cell" x="974" y="340" width="8" height="8"/>
+<rect class="cell" x="994" y="340" width="8" height="8"/>
+<rect class="cell" x="1004" y="340" width="8" height="8"/>
+<rect class="cell" x="1034" y="340" width="8" height="8"/>
+<rect class="cell" x="1094" y="340" width="8" height="8"/>
+<rect class="cell" x="1144" y="340" width="8" height="8"/>
+<rect class="cell" x="954" y="352" width="8" height="8"/>
+<rect class="cell" x="964" y="352" width="8" height="8"/>
+<rect class="cell" x="974" y="352" width="8" height="8"/>
+<rect class="cell" x="1004" y="352" width="8" height="8"/>
+<rect class="cell" x="1014" y="352" width="8" height="8"/>
+<rect class="cell" x="1104" y="352" width="8" height="8"/>
+</svg>

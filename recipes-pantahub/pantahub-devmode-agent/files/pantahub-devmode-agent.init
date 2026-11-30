@@ -13,7 +13,7 @@ CONFIG=/etc/pantahub-devmode-agent/config.json
 LOOPPID=/var/run/pantahub-devmode-agent.pid
 TAG=pantahub-devmode-agent
 
-# Runs the agent and starts it again 5 seconds after it exits.
+# Runs the connector and starts it again 5 seconds after it exits.
 run_loop() {
     while true; do
         "$DAEMON" run --config "$CONFIG" 2>&1 | logger -t "$TAG"
@@ -42,7 +42,7 @@ stop() {
         kill "$(cat "$LOOPPID")" 2>/dev/null
         rm -f "$LOOPPID"
     fi
-    # the loop's child, the agent itself
+    # the loop's child, the connector itself
     killall "$(basename "$DAEMON")" 2>/dev/null
     echo "done"
 }

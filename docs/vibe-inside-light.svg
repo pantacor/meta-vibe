@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img">
+<title>Inside the device</title>
+<desc>The generic connector speaks MQTT to the Hub and passes the devmode operations over /run/vibe-ops.sock to vibe-ops, which knows the image&#x27;s OS: init, the devmode overlay, files, services, commands and logs. Any other connector can use the same socket.</desc>
+<defs><style>text{font-family:Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;fill:#334155;font-size:18px}
+.bg{fill:#e9ecef}
+.card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1.5}
+.loop{fill:none;stroke:#6c63ff;stroke-width:6}
+.halo{fill:none;stroke:#d6d4f7;stroke-width:28}
+.head{fill:#6c63ff}
+.headm{fill:#64748b}
+.ub{fill:#e7e6fb}
+.rb{fill:#e9ecef;stroke:#cbd5e1;stroke-width:1}
+.strong{fill:#0f172a;font-weight:700}
+.muted{fill:#64748b}
+.acc{fill:#4b43c9;font-weight:700}
+.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace}
+.term{fill:#0f141a}
+.termtxt{fill:#94a3b8;font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;font-size:15px}
+.cell{fill:#8a84ff}
+.bridge{fill:#e7e6fb;stroke:#6c63ff;stroke-width:2.5;stroke-dasharray:9 7}
+.pill{fill:#ffffff;stroke:#cbd5e1;stroke-width:1.5}
+.layer{fill:#e7e6fb;stroke:#6c63ff;stroke-width:2}
+.ghost{fill:none;stroke:#64748b;stroke-width:1.5;stroke-dasharray:7 6}
+.ln{stroke:#6c63ff;stroke-width:4;fill:none}
+.lnm{stroke:#64748b;stroke-width:2.5;stroke-dasharray:8 7;fill:none}
+.sep{stroke:#6c63ff;stroke-width:1.5;stroke-dasharray:4 5;fill:none}
+.badge{fill:#6c63ff}
+.badgetxt{fill:#ffffff;font-weight:700;font-size:17px}
+.socktxt{fill:#8a84ff;font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;font-size:23px}</style></defs>
+<rect class="bg" x="0" y="0" width="1200" height="500" rx="14"/>
+<path class="ln" d="M470 192 V230"/><polygon class="head" points="-10,0 10,0 0,14" transform="translate(470 228)"/>
+<path class="lnm" d="M1010 192 V262 H852"/><polygon class="headm" points="0,-10 0,10 -14,0" transform="translate(854 262)"/>
+<path class="ln" d="M600 294 V322"/><polygon class="head" points="-10,0 10,0 0,14" transform="translate(600 320)"/>
+<rect class="card" x="16" y="16" width="790" height="176" rx="10"/>
+<rect class="rb" x="44" y="40" width="96" height="32" rx="6"/>
+<text x="92" y="62" class="strong" text-anchor="middle" style="font-size:17px">generic</text>
+<text x="44" y="118" class="strong" style="font-size:30px">the connector</text>
+<text x="44" y="154" class="mono muted" style="font-size:17px">pantahub-devmode-agent</text>
+<text x="420" y="82" style="font-size:19px">speaks MQTT to the Hub</text>
+<text x="420" y="116" style="font-size:19px">passes the devmode operations on</text>
+<text x="420" y="150" class="muted" style="font-size:19px">knows nothing about the OS</text>
+<rect class="ghost" x="830" y="17" width="354" height="174" rx="10"/>
+<text x="852" y="90" class="strong" style="font-size:21px">or any other connector</text>
+<text x="852" y="122" class="muted" style="font-size:18px">for another service:</text>
+<text x="852" y="148" class="muted" style="font-size:18px">it uses the same socket</text>
+<rect class="term" x="364" y="230" width="472" height="64" rx="32"/>
+<text x="600" y="270" text-anchor="middle" class="socktxt">/run/vibe-ops.sock</text>
+<rect class="layer" x="16" y="334" width="1168" height="150" rx="10"/>
+<rect class="badge" x="44" y="356" width="116" height="32" rx="6"/>
+<text x="102" y="378" text-anchor="middle" class="badgetxt">this image</text>
+<text x="44" y="430" class="strong" style="font-size:30px">vibe-ops</text>
+<text x="44" y="462" class="acc" style="font-size:18px">knows the image's OS</text>
+<text x="420" y="386" class="acc" style="font-size:17px">init</text>
+<text x="420" y="418" class="strong" style="font-size:19px">systemd, sysvinit</text>
+<text x="420" y="444" class="strong" style="font-size:19px">or BusyBox</text>
+<text x="675" y="386" class="acc" style="font-size:17px">devmode</text>
+<text x="675" y="418" class="strong" style="font-size:19px">an overlay on</text>
+<text x="675" y="444" class="strong" style="font-size:19px">/etc and /usr</text>
+<text x="930" y="386" class="acc" style="font-size:17px">the work</text>
+<text x="930" y="418" class="strong" style="font-size:19px">files, services,</text>
+<text x="930" y="444" class="strong" style="font-size:19px">commands, logs</text>
+</svg>

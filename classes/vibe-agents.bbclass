@@ -1,6 +1,6 @@
 # Instructions for coding tools, written into the image as /etc/vibe-ops/AGENTS.md.
 #
-# vibe-ops shows the file as `instructions` in describe, the Pantahub agent
+# vibe-ops shows the file as `instructions` in describe, the Pantahub connector
 # puts it into device-meta, and the Hub hands it to the coding tool that works
 # on the device. Use it for what a tool cannot know from the device: how this
 # board builds and loads a kernel module, which folders matter, what must

@@ -12,7 +12,7 @@ This is a Yocto image (@MACHINE@, Yocto @DISTRO_VERSION@) that you change in dev
 
 ### Never stop these
 - Never stop, restart or disable `vibe-ops`. It is what you work through.
-- Never stop, restart or disable the Pantahub agent (`pantahub-devmode-agent`). It is how you reach the device. If you stop either, you lose the device until someone restarts it by hand.
+- Never stop, restart or disable the Pantahub connector (`pantahub-devmode-agent`). It is how you reach the device. If you stop either, you lose the device until someone restarts it by hand.
 
 ### Finish
 - To throw your changes away, call `dev_end` with `discard`.

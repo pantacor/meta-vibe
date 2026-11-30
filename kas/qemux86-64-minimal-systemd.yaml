@@ -2,9 +2,9 @@ header:
   version: 16
 
 # The smallest image that proves the layer works on its own: core-image-base
-# with systemd and the agent. Only openembedded-core is used.
+# with systemd and the connector. Needs only poky.
 #   kas-container build kas/qemux86-64-minimal-systemd.yaml
-# The agent and vibe-ops come from git; to build local copies, add kas/local-agent.yaml.
+# The connector and vibe-ops come from git; to build local copies, add kas/local-agent.yaml.
 
 machine: qemux86-64
 distro: poky

@@ -53,7 +53,7 @@ The SDK's kernel tree (`usr/src/kernel`) has headers and build files for modules
    cat /sys/kernel/kexec_loaded
    ```
    `kexec_loaded` has to be `1`.
-5. Start it with `exec`: `kexec -e`. systemd stops the services and starts the new kernel. The connection drops and the call does not return: that is expected. Wait for the device to answer again (about 15 seconds); the device's agent reconnects like after a reboot.
+5. Start it with `exec`: `kexec -e`. systemd stops the services and starts the new kernel. The connection drops and the call does not return: that is expected. Wait for the device to answer again (about 15 seconds); the device's connector reconnects like after a reboot.
 6. Check with `exec`: `uname -r` and `uname -v` must show your `CONFIG_LOCALVERSION` and your build time. The devmode changes are gone, as after a reboot (the kernel file too), but the new kernel keeps running.
 
 A normal `reboot` returns to the original kernel. To try the same kernel again, put it on the device and run steps 3 to 5 again. If the device does not answer, wait for the watchdog (a minute at most) before you decide it is lost.
