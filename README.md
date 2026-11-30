@@ -114,7 +114,7 @@ Pantahub and hand it to Claude.
 
 ### Before you start
 
-- A Pantahub account: sign up at https://hub.pantahub.com.
+- A Pantahub account: sign up at https://hub.pantacor.com.
 - Claude: claude.ai with custom connectors, or Claude Code.
 - kas 4.x or newer (`pip install kas` provides `kas-container`), and Docker
   or Podman.
