@@ -113,6 +113,9 @@ The layer builds on Yocto wrynose (6.0, LTS) and on scarthgap (5.0, LTS). It is
 tested on qemux86-64. These four steps build a QEMU device, connect it to
 Pantahub and hand it to Claude.
 
+The companion page, https://pantacor.github.io/meta-vibe/, has every step
+ready to copy. If a step fails, ask at https://community.pantavisor.io.
+
 ### Before you start
 
 - A Pantahub account: sign up at https://hub.pantacor.com.
@@ -407,6 +410,8 @@ such as squashfs-xz gets it to about 2.2 MB without UPX.
 
 Pull requests to this repository are welcome. Maintainer: Pantacor.
 
+- The talk: the slides at https://pantacor.github.io/meta-vibe/talk/ and the
+  companion page with every step at https://pantacor.github.io/meta-vibe/.
 - Questions and discussion: https://community.pantavisor.io
 - Bugs: GitHub issues on this repository.
 
