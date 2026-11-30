@@ -10,8 +10,13 @@ The layer has two parts:
 
 - **vibe-ops** runs on the device and does the work: devmode, files,
   services, commands, logs. It is a small C program and needs no cloud.
-- **The Pantahub agent** connects the device to Pantahub, Pantacor's hosted
+- **The Pantahub connector** connects the device to Pantahub, Pantacor's hosted
   device service. Claude reaches the device through Pantahub's MCP connector.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/meta-vibe-architecture-dark.svg">
+  <img src="docs/meta-vibe-architecture-light.svg" alt="A chat in Claude reaches the MQTT server through the MCP connector, and the MQTT server reaches the device. Inside the device, the generic Pantahub connector passes devmode operations over /run/vibe-ops.sock to vibe-ops, which knows the image's OS.">
+</picture>
 
 The layer builds on Yocto wrynose (6.0, LTS) and on scarthgap (5.0, LTS). It is
 tested on qemux86-64; for other machines, add the packages to your image as
