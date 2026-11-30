@@ -6,7 +6,8 @@ software with the SDK made from the same image, and reads the logs. Every
 change goes into a temporary overlay (devmode): you throw it away, or have
 Claude turn it into a bitbake recipe.
 
-Talk companion page, with a recorded session: https://pantacor.github.io/meta-vibe/
+- **Talk slides:** https://pantacor.github.io/meta-vibe/talk/
+- **Companion page** (every step, a recorded session): https://pantacor.github.io/meta-vibe/
 
 Want to try it? [Four steps on a QEMU device](#try-it-on-a-qemu-device).
 

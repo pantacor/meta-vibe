@@ -236,6 +236,11 @@ table.map td p { margin-top: 0.3rem; color: var(--muted); font-size: 0.84rem; }
 @media (max-width: 520px) { .tryloop { grid-template-columns: minmax(0,1fr); } }
 
 /* restructure: loop, challenges, inside, steps, closing band */
+.try-stack { display: grid; gap: 1.25rem; margin-top: 2rem !important; }
+.try-stack .try-card { padding: 1.5rem 1.75rem; }
+.try-stack .try-card > h3 { font-size: 1.3rem; display: flex; align-items: center; gap: 0.7rem; }
+.tnum { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--signal); color: #fff; font-size: 1rem; font-weight: 700; flex: none; }
+.try-stack .try-steps, .try-stack .try-note, .try-stack .cmd { max-width: 860px; }
 .fig { margin-top: 2rem !important; overflow-x: auto; }
 .fig svg { display: block; width: 100%; height: auto; min-width: 720px; }
 .challenge .q { font-size: 0.875rem; font-weight: 600; color: var(--copper); }
@@ -777,21 +782,10 @@ IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"</pre></div>
   <div class="wrap">
     <p class="eyebrow">Try it</p>
     <h2 id="try-h">A browser is enough</h2>
-    <div class="try-grid">
+    <div class="try-stack">
       <article class="try-card">
-        <h3>In your browser</h3>
-        <p class="sub">claude.ai, nothing to install. About five minutes.</p>
-        <ol class="try-steps">
-          <li><div><h4>Get a Pantahub account</h4><p>Sign up at <a href="https://hub.pantahub.com">hub.pantahub.com</a>.</p></div></li>
-          <li><div><h4>Add the connector</h4><p>In claude.ai, open <span class="path">Customize, Connectors</span>, choose <span class="path">Add, Add custom connector</span>, enter this address and sign in with your Pantahub account:</p><div class="cmd"><pre>https://api.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div></div></li>
-          <li><div><h4>Allow the Hub's domain</h4><p>Claude downloads the SDK from the Hub and uploads what it builds. Open <span class="path">Settings, Capabilities, Allowed websites</span>, press <span class="path">Manage</span> and add:</p><div class="cmd"><pre>api.pantahub.com</pre><button type="button" data-copy>Copy</button></div></div></li>
-          <li><div><h4>Ask Claude</h4><p>Ask it to list your devices, then try one of the prompts below. When you are done, ask it to throw the changes away, or to write a bitbake recipe that keeps them.</p></div></li>
-        </ol>
-        <p class="try-note" style="margin-top:1.1rem">With Claude Code instead:</p><div class="cmd"><pre>claude mcp add --transport http pantahub https://api.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
-      </article>
-      <article class="try-card">
-        <h3>Bring a device</h3>
-        <p class="sub">Once, on a Linux machine with kas-container and Docker or Podman. The first build takes a few hours.</p>
+        <h3><span class="tnum">1</span>Bring a device, once</h3>
+        <p class="sub">On a Linux machine with kas-container and Docker or Podman. The first build takes a few hours.</p>
         <ol class="try-steps">
           <li><div><h4>Get pvr</h4><p>Pantahub's command line tool, 062 or newer, from <a href="https://github.com/pantavisor/pvr/releases">the pvr releases</a>: <code>pvr.&lt;version&gt;.linux.amd64.tar.gz</code>, or <code>linux.arm64</code>, <code>darwin.arm64</code> and so on. The tarball holds the single <code>pvr</code> program.</p><div class="cmd"><pre>mkdir -p ~/bin
 tar -xzf pvr.062.linux.amd64.tar.gz -C ~/bin pvr</pre><button type="button" data-copy>Copy</button></div></div></li>
@@ -805,6 +799,17 @@ pvr sdk publish build/tmp-vibe-wrynose/deploy/images/qemux86-64/vibe-minimal-ima
 pantahub-devmode-agent register --user &lt;your Pantahub user name or email&gt;</pre><button type="button" data-copy>Copy</button></div><p class="try-note" style="margin-top:0.5rem">For your own board, see "Making images ready" above and the layer's README.</p></div></li>
         </ol>
       </article>
+      <article class="try-card">
+        <h3><span class="tnum">2</span>In your browser</h3>
+        <p class="sub">claude.ai, nothing to install. About five minutes.</p>
+        <ol class="try-steps">
+          <li><div><h4>Get a Pantahub account</h4><p>Sign up at <a href="https://hub.pantahub.com">hub.pantahub.com</a>.</p></div></li>
+          <li><div><h4>Add the connector</h4><p>In claude.ai, open <span class="path">Customize, Connectors</span>, choose <span class="path">Add, Add custom connector</span>, enter this address and sign in with your Pantahub account:</p><div class="cmd"><pre>https://api.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Allow the Hub's domain</h4><p>Claude downloads the SDK from the Hub and uploads what it builds. Open <span class="path">Settings, Capabilities, Allowed websites</span>, press <span class="path">Manage</span> and add:</p><div class="cmd"><pre>api.pantahub.com</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Ask Claude</h4><p>Ask it to list your devices, then try one of the prompts below. When you are done, ask it to throw the changes away, or to write a bitbake recipe that keeps them.</p></div></li>
+        </ol>
+        <p class="try-note" style="margin-top:1.1rem">With Claude Code instead:</p><div class="cmd"><pre>claude mcp add --transport http pantahub https://api.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
+      </article>
     </div>
     <h3 style="margin-top:2.5rem">Prompts to start with</h3>
     <div class="prompts">
@@ -813,7 +818,7 @@ pantahub-devmode-agent register --user &lt;your Pantahub user name or email&gt;<
       <article class="try-card"><h3>A new kernel</h3><p class="q">On my device &lt;name&gt;, build the device's kernel with CONFIG_LOCALVERSION set to "-vibe", boot the device into it, then show me uname -r.</p><p class="a">A normal reboot brings the original kernel back.</p></article>
     </div>
     <div class="closing">
-      <div><p class="lbl">Start here</p><a class="big" href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a><p class="small">The layer and its README.</p></div>
+      <div><p class="lbl">Start here</p><a class="big" href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a><p class="small">The layer and its README. Slides: <a href="https://pantacor.github.io/meta-vibe/talk/">pantacor.github.io/meta-vibe/talk</a></p></div>
       <div class="sep" aria-hidden="true"></div>
       <div class="stack"><div><p class="lbl d">Every step, copyable</p><a class="mid" href="https://pantacor.github.io/meta-vibe/">pantacor.github.io/meta-vibe</a></div><div><p class="lbl d">Discuss</p><a class="mid" href="https://community.pantavisor.io">community.pantavisor.io</a></div></div>
     </div>
@@ -821,7 +826,7 @@ pantahub-devmode-agent register --user &lt;your Pantahub user name or email&gt;<
 </section>
 <footer>
   <div class="wrap">
-    <span>meta-vibe: <a href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a> · this page: <a href="https://pantacor.github.io/meta-vibe/">pantacor.github.io/meta-vibe</a> · <a href="https://community.pantavisor.io">community.pantavisor.io</a></span>
+    <span>meta-vibe: <a href="https://github.com/pantacor/meta-vibe">github.com/pantacor/meta-vibe</a> · this page: <a href="https://pantacor.github.io/meta-vibe/">pantacor.github.io/meta-vibe</a> · slides: <a href="https://pantacor.github.io/meta-vibe/talk/">pantacor.github.io/meta-vibe/talk</a> · <a href="https://community.pantavisor.io">community.pantavisor.io</a></span>
     <span>The sessions on this page were recorded on a QEMU device.</span>
   </div>
 </footer>

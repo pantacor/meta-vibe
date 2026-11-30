@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vibe coding a Yocto device: slides</title>
+<meta name="description" content="Slides of the talk Vibe coding a Yocto device, with meta-vibe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Pantacor design language: one purple accent on slate, cards on a darker canvas, Inter */
+:root {
+  --canvas: #E9ECEF;
+  --paper: #F8FAFC;
+  --card: #FFFFFF;
+  --line: #E2E8F0;
+  --ink: #334155;
+  --strong: #0F172A;
+  --muted: #64748B;
+  --accent: #6C63FF;
+  --accent-text: #4B43C9;
+  --accent-soft: #ECEBFF;
+  --night: #0F172A;
+  --night-ink: #E2E8F0;
+  --night-muted: #94A3B8;
+  --night-accent: #A5A0FF;
+  --term: #0F141A;
+  --ok-bg: #D1FAE5; --ok-fg: #047857;
+  --warn-bg: #FEF3C7; --warn-fg: #92400E;
+  --plan-bg: #E2E8F0; --plan-fg: #334155;
+}
+body { font-family: 'Inter', Arial, sans-serif; color: var(--ink); }
+section { padding: 128px 128px 160px; background: var(--canvas); color: var(--ink); counter-increment: page; display: flex; flex-direction: column; gap: 32px; }
+section.paper { background: var(--paper); }
+section.night { background: var(--night); color: var(--night-ink); }
+section.statement { background: var(--accent-text); color: #FFFFFF; justify-content: center; }
+
+.eyebrow { font-size: 28px; font-weight: 600; color: var(--accent-text); }
+section.night .eyebrow { color: var(--night-accent); }
+section.statement .eyebrow { color: #DCDAFF; }
+h1 { font-size: 112px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; color: var(--strong); }
+h2 { font-size: 72px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--strong); }
+section.night h1, section.night h2 { color: #F8F9FA; }
+section.statement h2 { color: #FFFFFF; font-size: 88px; }
+h3 { font-size: 36px; font-weight: 600; line-height: 1.2; color: var(--strong); }
+section.night h3 { color: #F8F9FA; }
+.lede { font-size: 36px; line-height: 1.45; color: var(--ink); max-width: 1400px; }
+section.night .lede { color: var(--night-ink); }
+section.statement .lede { color: #EDEBFF; }
+.small { font-size: 26px; line-height: 1.45; color: var(--muted); }
+section.night .small { color: var(--night-muted); }
+
+.row { display: flex; gap: 32px; }
+.grow { flex: 1; }
+.cards { display: grid; gap: 28px; }
+.cards.c2 { grid-template-columns: 1fr 1fr; }
+.cards.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.cards.c4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); padding: 32px; display: flex; flex-direction: column; gap: 14px; }
+.card p { font-size: 26px; line-height: 1.45; color: var(--muted); }
+.card.hi { border: 2px solid var(--accent); }
+section.night .card { background: #1E293B; border: 1px solid #334155; }
+section.night .card p { color: var(--night-muted); }
+
+.pill { display: inline-block; font-size: 24px; font-weight: 600; border-radius: 6px; padding: 4px 14px; background: var(--accent-soft); color: var(--accent-text); }
+.pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.pill.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.pill.plan { background: var(--plan-bg); color: var(--plan-fg); }
+.num { font-size: 26px; font-weight: 700; color: var(--accent-text); }
+.code { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+
+.term { background: var(--term); color: var(--night-ink); border-radius: 8px; padding: 32px 36px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 26px; line-height: 1.5; }
+.term .dim { color: var(--night-muted); }
+.term .acc { color: var(--night-accent); }
+
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; align-items: center; }
+.foot img { width: 166px; height: 27px; }
+.foot p { font-size: 24px; color: var(--muted); }
+section.night .foot p { color: var(--night-muted); }
+
+table.t { font-size: 26px; color: var(--ink); width: 100%; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.rise { animation: rise 600ms ease both; animation-delay: calc(var(--i, 0) * 120ms); }
+
+
+* { margin: 0; }
+html, body { height: 100%; }
+body { background: #0b0d10; overflow: hidden; font: 32px/1.2 'Inter', Arial, sans-serif; }
+h1 { font-size: 96px; font-weight: 600 } h2 { font-size: 64px; font-weight: 600 } h3 { font-size: 44px; font-weight: 600 }
+p, li, h1, h2, h3 { overflow-wrap: break-word; }
+x-shape, x-icon { display: block; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#stage > section { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; box-sizing: border-box; overflow: hidden; isolation: isolate; display: none; }
+#stage > section.on { display: flex; }
+#stage > section aside { display: none; }
+#bar { position: fixed; right: 12px; bottom: 10px; display: flex; gap: 6px; align-items: center; font: 500 13px/1 'Inter', Arial, sans-serif; color: #cbd5e1; z-index: 2; background: rgba(15,20,26,.82); border-radius: 8px; padding: 4px 6px; }
+#bar button { font: inherit; color: #cbd5e1; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+#bar button:hover { background: rgba(255,255,255,.16); }
+#bar button:focus-visible { outline: 2px solid #8a84ff; outline-offset: 1px; }
+#notes { position: fixed; left: 12px; right: 12px; bottom: 44px; max-height: 40vh; overflow: auto; background: rgba(15,20,26,.94); color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 14px 16px; font: 16px/1.5 'Inter', Arial, sans-serif; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none !important; } }
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: none; }
+  #bar, #notes { display: none !important; }
+  #stage { position: static; transform: none !important; width: 1920px; height: auto; }
+  #stage > section { display: flex !important; position: relative; break-after: page; page-break-after: always; }
+  .rise { animation: none !important; }
+}
+
+</style>
+</head>
+<body>
+<main id="stage" aria-live="polite">
+<section id="cover" class="paper" style="justify-content:center;gap:40px">
+<img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai" style="width:332px;height:54px">
+<p class="eyebrow">Yocto Project Summit · December 2026</p>
+<h1>Vibe coding a Yocto device</h1>
+<p class="lede">What an AI coding tool needs from an embedded Linux device, and what Yocto can give it.</p>
+<p class="small">Alexander Sack · Pantacor</p>
+<aside>Welcome. This talk is about letting an AI coding tool work on a real embedded Linux device: change something, build it, put it on the device, look at the result, and do it again, many times an hour. I’ll show what that needs from the device and from Yocto, where we got with a prototype, and what is still open. The companion page has the recorded sessions and the setup.</aside>
+</section>
+<section id="hook" class="night" style="justify-content:center;gap:40px">
+<p class="eyebrow">Last week, in a browser</p>
+<div class="term rise" style="--i:1;font-size:40px;line-height:1.4;padding:40px 48px;max-width:1500px">
+<p class="acc">“Serve Conway’s Game of Life on my device,</p>
+<p class="acc"> built with its own SDK.”</p>
+</div>
+<h2 class="rise" style="--i:3;font-size:64px">A few minutes later it ran on a Yocto device.</h2>
+<div class="row rise" style="--i:5;gap:20px">
+<p class="pill" style="background:#1E293B;color:#E2E8F0">no board on the desk</p>
+<p class="pill" style="background:#1E293B;color:#E2E8F0">no Yocto build</p>
+<p class="pill" style="background:#1E293B;color:#E2E8F0">no serial cable</p>
+</div>
+<p class="lede rise" style="--i:7;color:#94A3B8">What does it take for every embedded Linux device to work like this?</p>
+<aside>Last week I typed one sentence into claude.ai in a browser. A few minutes later a Yocto device served Conway’s Game of Life, built in C with the device’s own SDK, running as a service. I had no board on my desk, no Yocto build machine, no serial cable. Then I simply kept going, one change per prompt. This talk is about what that took, what an embedded device and Yocto have to offer for it, and how far down the stack it goes.</aside>
+</section>
+<section id="loop">
+<p class="eyebrow">The problem</p>
+<h2>Iterations have to be fast</h2>
+<p class="lede">An AI makes dozens of attempts an hour and learns from each result. On embedded Linux, most of a classic loop is waiting.</p>
+<div style="display:flex;flex-direction:column;gap:28px;margin-top:16px">
+<div style="display:flex;align-items:center;gap:32px">
+<h3 style="width:280px;font-size:32px">Classic</h3>
+<div style="flex:1;display:flex;gap:6px">
+<div class="rise" style="--i:1;flex:46;background:#94A3B8;border-radius:6px;padding:18px 20px"><p style="font-size:24px;color:#FFFFFF;font-weight:600">rebuild the image · 46 min from scratch</p></div>
+<div class="rise" style="--i:2;flex:6;background:#94A3B8;border-radius:6px;padding:18px 12px"><p style="font-size:24px;color:#FFFFFF;font-weight:600">flash</p></div>
+<div class="rise" style="--i:3;flex:5;background:#94A3B8;border-radius:6px;padding:18px 12px"><p style="font-size:24px;color:#FFFFFF;font-weight:600">boot</p></div>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:32px">
+<h3 style="width:280px;font-size:32px">Devmode</h3>
+<div style="flex:1;display:flex">
+<div class="rise" style="--i:5;background:#6C63FF;border-radius:6px;padding:18px 20px"><p style="font-size:24px;color:#FFFFFF;font-weight:600">build one program · apply · run · read the logs</p></div>
+</div>
+</div>
+</div>
+<p class="small">Measured on qemux86-64: a wrynose image from scratch took 46 min; asking the device what it is takes 0.17 s; the change is a 14 KB program built with the SDK and put on the device in one call.</p>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>A person makes a handful of attempts an hour. An AI makes dozens and learns from each result, so the length of one round decides everything. With build, flash, boot and a serial console, almost all of a round is waiting. Devmode changes the running image instead: build one program, apply it, run it, read the logs. The bars are not to scale except the build; the point is which part of the loop dominates.</aside>
+</section>
+<section id="metavibe" style="padding:96px 128px 160px;gap:0">
+<h2>The vibe loop</h2>
+<p class="lede" style="margin-top:16px">Ask, change, look, ask again: on the running device.</p>
+<div style="position:relative;width:1664px;height:600px;margin-top:36px">
+<svg aria-label="A loop: the prompt goes from the chat to the device, and the result comes back to the chat" width="1664" height="600" viewBox="0 0 1664 600" style="position:absolute;left:0;top:0">
+<defs><marker id="vh" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3" overflow="visible"><path d="M0 0 L6 3 L0 6 Z" fill="#6C63FF"/></marker></defs>
+<ellipse cx="832" cy="300" rx="660" ry="215" fill="none" stroke="#6C63FF" stroke-opacity="0.13" stroke-width="44"/>
+<path d="M172 300 A660 215 0 0 1 476 119" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M476 119 A660 215 0 0 1 1188 119" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M1188 119 A660 215 0 0 1 1492 300 A660 215 0 0 1 1188 481" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M1188 481 A660 215 0 0 1 476 481" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M476 481 A660 215 0 0 1 172 300" fill="none" stroke="#6C63FF" stroke-width="10"/>
+<circle cx="172" cy="300" r="13" fill="#FFFFFF" stroke="#6C63FF" stroke-width="6">
+<animateMotion dur="9s" repeatCount="indefinite" path="M0 0 A660 215 0 0 1 1320 0 A660 215 0 0 1 0 0"/>
+</circle>
+</svg>
+<div class="rise" style="--i:3;position:absolute;left:582px;top:210px;width:500px;display:flex;flex-direction:column;align-items:center;gap:4px">
+<p style="font-size:32px;font-weight:600;color:#64748B">no board on your desk</p>
+<p style="font-size:32px;font-weight:600;color:#64748B">no build machine</p>
+<p style="font-size:32px;font-weight:600;color:#64748B">no image build</p>
+<p style="font-size:32px;font-weight:600;color:#64748B">no flashing</p>
+</div>
+<div class="rise" style="--i:1;position:absolute;left:12px;top:120px;width:320px;height:360px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);padding:24px 24px;display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;color:#64748B">You and Claude</p>
+<p style="align-self:flex-end;background:#ECEBFF;color:#0F172A;font-size:28px;line-height:1.3;padding:12px 16px;border-radius:12px">Serve Conway's Game of Life on my device</p>
+<p style="align-self:flex-start;background:#F8FAFC;border:1px solid #E2E8F0;color:#334155;font-size:26px;line-height:1.3;padding:12px 16px;border-radius:12px">Done, it runs on the device.</p>
+</div>
+<div class="rise" style="--i:2;position:absolute;left:1332px;top:120px;width:320px;height:360px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);padding:24px 24px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-size:44px;font-weight:700">Device</h3>
+<p style="font-size:26px;color:#64748B">Yocto image with meta-vibe</p>
+<div style="margin-top:auto;background:#0F141A;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<p class="code" style="font-size:24px;color:#94A3B8">http://device/</p>
+<svg aria-label="The Game of Life page the device serves" width="238" height="70" viewBox="0 0 238 70"><rect x="12" y="0" width="10" height="10" fill="#8A84FF"/><rect x="36" y="0" width="10" height="10" fill="#8A84FF"/><rect x="72" y="0" width="10" height="10" fill="#8A84FF"/><rect x="96" y="0" width="10" height="10" fill="#8A84FF"/><rect x="120" y="0" width="10" height="10" fill="#8A84FF"/><rect x="132" y="0" width="10" height="10" fill="#8A84FF"/><rect x="168" y="0" width="10" height="10" fill="#8A84FF"/><rect x="180" y="0" width="10" height="10" fill="#8A84FF"/><rect x="12" y="12" width="10" height="10" fill="#8A84FF"/><rect x="24" y="12" width="10" height="10" fill="#8A84FF"/><rect x="36" y="12" width="10" height="10" fill="#8A84FF"/><rect x="72" y="12" width="10" height="10" fill="#8A84FF"/><rect x="132" y="12" width="10" height="10" fill="#8A84FF"/><rect x="144" y="12" width="10" height="10" fill="#8A84FF"/><rect x="156" y="12" width="10" height="10" fill="#8A84FF"/><rect x="228" y="12" width="10" height="10" fill="#8A84FF"/><rect x="0" y="24" width="10" height="10" fill="#8A84FF"/><rect x="60" y="24" width="10" height="10" fill="#8A84FF"/><rect x="84" y="24" width="10" height="10" fill="#8A84FF"/><rect x="120" y="24" width="10" height="10" fill="#8A84FF"/><rect x="144" y="24" width="10" height="10" fill="#8A84FF"/><rect x="48" y="36" width="10" height="10" fill="#8A84FF"/><rect x="108" y="36" width="10" height="10" fill="#8A84FF"/><rect x="144" y="36" width="10" height="10" fill="#8A84FF"/><rect x="168" y="36" width="10" height="10" fill="#8A84FF"/><rect x="180" y="36" width="10" height="10" fill="#8A84FF"/><rect x="192" y="36" width="10" height="10" fill="#8A84FF"/><rect x="216" y="36" width="10" height="10" fill="#8A84FF"/><rect x="228" y="36" width="10" height="10" fill="#8A84FF"/><rect x="0" y="48" width="10" height="10" fill="#8A84FF"/><rect x="72" y="48" width="10" height="10" fill="#8A84FF"/><rect x="132" y="48" width="10" height="10" fill="#8A84FF"/><rect x="144" y="48" width="10" height="10" fill="#8A84FF"/><rect x="156" y="48" width="10" height="10" fill="#8A84FF"/><rect x="168" y="48" width="10" height="10" fill="#8A84FF"/><rect x="204" y="48" width="10" height="10" fill="#8A84FF"/><rect x="216" y="48" width="10" height="10" fill="#8A84FF"/><rect x="60" y="60" width="10" height="10" fill="#8A84FF"/><rect x="144" y="60" width="10" height="10" fill="#8A84FF"/><rect x="168" y="60" width="10" height="10" fill="#8A84FF"/><rect x="180" y="60" width="10" height="10" fill="#8A84FF"/><rect x="192" y="60" width="10" height="10" fill="#8A84FF"/><rect x="204" y="60" width="10" height="10" fill="#8A84FF"/><rect x="228" y="60" width="10" height="10" fill="#8A84FF"/></svg>
+</div>
+</div>
+<div class="rise" style="--i:4;position:absolute;left:336px;top:-14px;width:280px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">ask</p>
+<p style="font-size:24px;color:#64748B">a prompt</p>
+</div>
+<div class="rise" style="--i:5;position:absolute;left:1048px;top:-14px;width:280px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">change</p>
+<p style="font-size:24px;color:#64748B">in devmode</p>
+</div>
+<div class="rise" style="--i:6;position:absolute;left:1028px;top:536px;width:320px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">result</p>
+<p style="font-size:24px;color:#64748B">the game, logs</p>
+</div>
+<div class="rise" style="--i:7;position:absolute;left:336px;top:536px;width:280px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">look</p>
+<p style="font-size:24px;color:#64748B">and ask again</p>
+</div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>This is the idea of the whole talk. You ask in a chat, in claude.ai or Claude Code: serve Conway's Game of Life on my device, built with its own SDK. The change lands on the running device, in devmode, an overlay that can be thrown away. The result comes back: the page the device now serves, and the logs of the new service. Claude looks at it and asks again. No image build and no flashing in between, no board on your desk and no build machine: the images and SDKs come from a build that ran once, at the vendor or in CI. The next slides take the questions this loop raises one by one: how do we reach the device, how does the AI build something that runs on it, how does it look at the device and change files, and how far down does it go.</aside>
+</section>
+<section id="q-talk" style="padding:96px 128px 160px;gap:0">
+<p class="eyebrow">Challenge</p>
+<h2 style="margin-top:8px">How do we talk to the device?</h2>
+<p class="lede" style="margin-top:20px;color:#4B43C9;font-weight:600">The vibe-bridge: an MCP connector for the AI, an MQTT server for the device, both in Pantahub.</p>
+<div style="display:flex;gap:16px;align-items:stretch;margin-top:80px">
+<div class="rise" style="--i:1;width:300px;min-height:300px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:10px"><p class="pill" style="align-self:flex-start">the AI</p><h3 style="font-size:40px;font-weight:700">Claude</h3><p style="font-size:26px;color:#64748B">claude.ai or Claude Code</p></div>
+<svg aria-label="both ways" width="96" height="36" viewBox="0 0 96 36" style="align-self:center;flex:none"><path d="M24 18 H72" stroke="#6C63FF" stroke-width="6" fill="none"/><path d="M26 4 L4 18 L26 32 Z" fill="#6C63FF"/><path d="M70 4 L92 18 L70 32 Z" fill="#6C63FF"/></svg>
+<div class="rise" style="--i:2;flex:1;box-sizing:border-box;border:3px dashed #6C63FF;border-radius:24px;background:rgba(108,99,255,0.06);padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+<p style="font-size:36px;font-weight:700;color:#4B43C9;align-self:center">vibe-bridge · Pantahub</p>
+<div style="display:flex;gap:16px;align-items:stretch">
+<div style="flex:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:20px 24px;display:flex;flex-direction:column;gap:6px"><p style="font-size:30px;font-weight:700;color:#0F172A">MCP connector</p><p style="font-size:24px;color:#64748B">tools for the AI, OAuth sign-in</p></div>
+<div style="flex:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:20px 24px;display:flex;flex-direction:column;gap:6px"><p style="font-size:30px;font-weight:700;color:#0F172A">MQTT server</p><p style="font-size:24px;color:#64748B">devmode commands to the device</p></div>
+</div>
+</div>
+<svg aria-label="both ways" width="96" height="36" viewBox="0 0 96 36" style="align-self:center;flex:none"><path d="M24 18 H72" stroke="#6C63FF" stroke-width="6" fill="none"/><path d="M26 4 L4 18 L26 32 Z" fill="#6C63FF"/><path d="M70 4 L92 18 L70 32 Z" fill="#6C63FF"/></svg>
+<div class="rise" style="--i:3;width:300px;min-height:300px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:10px"><p class="pill" style="align-self:flex-start">the device</p><h3 style="font-size:40px;font-weight:700">Yocto image</h3><p style="font-size:26px;color:#64748B">opens the connection itself</p></div>
+</div>
+<div class="row rise" style="--i:4;gap:32px;margin-top:80px;align-items:center">
+<div class="term" style="font-size:26px;padding:20px 28px"><p class="dim">add the connector</p><p>https://api.pantahub.com/mcp</p></div>
+<p style="flex:1;font-size:28px;line-height:1.4;color:#334155">The device keeps one MQTT session open to the Hub, so it can sit behind NAT, on a bench or in the field.</p>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>First question: how does a chat in a browser reach a device on somebody's bench? We call it the vibe-bridge. Claude talks to Pantahub through an MCP connector: in claude.ai you add it as a custom connector at api.pantahub.com/mcp and sign in, in Claude Code it is one claude mcp add. On the other side the device runs the Pantahub connector, which keeps one MQTT session open to the Hub. The device opens that connection itself, so it can sit behind NAT. Pantahub passes the devmode commands across and the answers back.</aside>
+</section>
+<section id="q-build" class="paper" style="padding:96px 128px 160px;gap:0">
+<p class="eyebrow">Challenge</p>
+<h2 style="margin-top:8px">How does the AI build for this device?</h2>
+<p class="lede" style="margin-top:20px;color:#4B43C9;font-weight:600">The device names its SDK; the registry hands out exactly that one.</p>
+<div style="display:flex;gap:16px;align-items:stretch;margin-top:64px">
+<div class="rise" style="--i:1;width:660px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:14px"><p class="pill" style="align-self:flex-start">the device</p><h3 style="font-size:36px;font-weight:700">describe</h3>
+<div class="term" style="font-size:24px;padding:18px 22px;line-height:1.45"><p class="dim">"sdk": {</p><p>  "name": "vibe-sdk-image-qemux86-64",</p><p>  "version": "5.0.21-20261124120557",</p><p>  "target": "x86_64-poky-linux"</p><p class="dim">}</p></div></div>
+<svg aria-label="to" width="72" height="36" viewBox="0 0 72 36" style="align-self:center;flex:none"><path d="M2 18 H50" stroke="#6C63FF" stroke-width="6" fill="none"/><path d="M48 4 L70 18 L48 32 Z" fill="#6C63FF"/></svg>
+<div class="rise" style="--i:2;flex:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;border:2px solid #6C63FF;padding:28px;display:flex;flex-direction:column;gap:12px"><p class="pill" style="align-self:flex-start">the registry</p><h3 style="font-size:36px;font-weight:700">Pantahub</h3><p style="font-size:26px;line-height:1.4;color:#334155">The SDK and the kernel source of that image, with the same name and version.</p><p class="code" style="font-size:24px;color:#4B43C9;margin-top:auto">pvr sdk publish<br>&lt;image&gt;.sdk.json</p></div>
+<svg aria-label="to" width="72" height="36" viewBox="0 0 72 36" style="align-self:center;flex:none"><path d="M2 18 H50" stroke="#6C63FF" stroke-width="6" fill="none"/><path d="M48 4 L70 18 L48 32 Z" fill="#6C63FF"/></svg>
+<div class="rise" style="--i:3;width:360px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:12px"><p class="pill" style="align-self:flex-start">the AI's sandbox</p><h3 style="font-size:36px;font-weight:700">get_sdk_link</h3><p style="font-size:26px;line-height:1.4;color:#334155">downloads it, installs it, builds with its compiler, or copies a package out of its sysroot.</p></div>
+</div>
+<p class="rise" style="--i:4;margin-top:64px;font-size:28px;line-height:1.4;color:#64748B">The build writes the SDK's name into the image. pvr checks every file before it uploads, and uploads nothing if one is from another build.</p>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>Second question: the AI has to build programs that run on this exact image. Yocto can already make the SDK of an image. meta-vibe writes the SDK's name and version into the image, and vibe-ops returns it in describe. One command, pvr sdk publish, uploads that SDK and the kernel source of the same build to Pantahub; it checks every file first and uploads nothing if one is from another build. The coding tool asks for the matching SDK with get_sdk_link, downloads it into its sandbox, and builds with the image's own compiler and libraries, or copies a package straight out of the sysroot.</aside>
+</section>
+<section id="sdk" class="paper">
+<p class="eyebrow">The trick</p>
+<h2>The image’s own SDK is all the AI needs</h2>
+<p class="lede">Every Yocto build can produce an SDK. If the image names its SDK, the tool fetches exactly the one that matches the device and works with it wherever it runs, a browser sandbox included.</p>
+<div class="cards c3" style="margin-top:8px">
+<div class="card rise" style="--i:1"><h3>Build with it</h3><p>The SDK’s compiler and libraries are the image’s own, so what the AI builds runs on the device as is.</p><p class="num">14 KB program for core2-64</p></div>
+<div class="card rise" style="--i:2"><h3>Copy out of it</h3><p>Give the SDK the whole package set and keep the image small: a web server comes out of the sysroot.</p><p class="num">lighttpd + libraries, 358 KB</p></div>
+<div class="card rise" style="--i:3"><h3>Find it</h3><p>The image says which SDK it was built with; the registry hands out that one, and its kernel source.</p><p class="num">545 MB in 22 s</p></div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>This is the part that makes it cheap. The image records which SDK it was built with. The registry hands out that SDK, so the coding tool builds against the exact sysroot and libraries of the device. It can also copy a package out of the sysroot instead of building it: the SDK carries the whole package set, the device image stays minimal. No Yocto build runs in the loop.</aside>
+</section>
+<section id="q-ops" style="padding:96px 128px 160px;gap:0">
+<p class="eyebrow">Challenge</p>
+<h2 style="margin-top:8px">How does the AI look and send files?</h2>
+<p class="lede" style="margin-top:20px;color:#4B43C9;font-weight:600">vibe-ops: a small set of operations, and every change goes into a devmode overlay.</p>
+<div style="display:flex;gap:40px;align-items:stretch;margin-top:72px">
+<div class="rise" style="--i:1;width:560px;display:flex;flex-direction:column;gap:0">
+<div style="background:#ECEBFF;border:2px solid #6C63FF;border-radius:8px 8px 0 0;padding:24px 28px;display:flex;flex-direction:column;gap:6px"><p style="font-size:30px;font-weight:700;color:#0F172A">devmode overlay</p><p style="font-size:26px;color:#334155">the changes, on /etc and /usr</p></div>
+<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;border-top:none;border-radius:0 0 8px 8px;padding:24px 28px;display:flex;flex-direction:column;gap:6px"><p style="font-size:30px;font-weight:700;color:#0F172A">the image</p><p style="font-size:26px;color:#64748B">unchanged underneath</p></div>
+<p style="font-size:26px;line-height:1.4;color:#334155;margin-top:20px">end with discard throws the changes away; a reboot also brings back the unchanged image.</p>
+</div>
+<div class="rise" style="--i:2;flex:1;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;gap:20px;align-items:center"><p style="width:150px;font-size:28px;font-weight:700;color:#0F172A">look</p><div style="flex:1;display:flex;flex-wrap:wrap;gap:12px"><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">describe</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">ls</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">stat</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">get</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">service_status</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">logs</p></div></div>
+<div style="display:flex;gap:20px;align-items:center"><p style="width:150px;font-size:28px;font-weight:700;color:#0F172A">change</p><div style="flex:1;display:flex;flex-wrap:wrap;gap:12px"><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">put</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">rm</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">mkdir</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">apply</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">service_ctl</p></div></div>
+<div style="display:flex;gap:20px;align-items:center"><p style="width:150px;font-size:28px;font-weight:700;color:#0F172A">run</p><div style="flex:1;display:flex;flex-wrap:wrap;gap:12px"><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">exec</p></div></div>
+<div style="display:flex;gap:20px;align-items:center"><p style="width:150px;font-size:28px;font-weight:700;color:#0F172A">session</p><div style="flex:1;display:flex;flex-wrap:wrap;gap:12px"><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">begin</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">end</p><p class="code" style="font-size:26px;color:#4B43C9;background:#ECEBFF;border-radius:6px;padding:6px 14px">reset</p></div></div>
+<p class="small" style="margin-top:8px">On the device: <span style="color:#4B43C9">/run/vibe-ops.sock</span>, systemd, sysvinit or BusyBox init.</p>
+</div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>Third question: how does the AI see what is on the device and put files there? On the device runs vibe-ops, a small C program with a short list of operations: describe, ls, stat, get, the service state and the logs to look; put, rm, mkdir, apply and service_ctl to change; exec to run a program; begin, end and reset for the session. Every change goes into devmode: an overlay on /etc and /usr, with the image unchanged underneath. end with discard throws it away, and a reboot also brings back the unchanged image. vibe-ops works with systemd, sysvinit or BusyBox init.</aside>
+</section>
+<section id="session" class="night" style="gap:24px">
+<p class="eyebrow">A recorded session</p>
+<h2 style="font-size:56px">One prompt, start to finish</h2>
+<div class="row" style="align-items:flex-start;gap:40px">
+<div class="term grow" style="font-size:22px;line-height:1.32;padding:26px 32px">
+<p class="acc">you: serve Conway’s Game of Life on my device. Copy a web server</p>
+<p class="acc">     from its SDK, build the game with it, run it as a service.</p>
+<p>&#160;</p>
+<p class="rise" style="--i:1;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">0.2 s</span><span>get_devmode_context</span><span class="dim">Yocto 5.0, glibc, systemd, 69 services</span></p>
+<p class="rise" style="--i:2;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">22 s</span><span>get_sdk_link, download</span><span class="dim">545 MB installer, sha256 checked</span></p>
+<p class="rise" style="--i:3;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">36 s</span><span>install SDK</span><span class="dim">3.2 GB, index of 1,705 packages</span></p>
+<p class="rise" style="--i:4;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">local</span><span>find lighttpd in index</span><span class="dim">+ 3 modules, libpcre2</span></p>
+<p class="rise" style="--i:5;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">1 call</span><span>dev_begin</span><span class="dim">overlays on /etc /usr, no reboot</span></p>
+<p class="rise" style="--i:6;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">1 call</span><span>apply_changes: lighttpd</span><span class="dim">358 KB from the sysroot, started</span></p>
+<p class="rise" style="--i:7;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">local</span><span>$CC life.c</span><span class="dim">14 KB, built with the SDK</span></p>
+<p class="rise" style="--i:8;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">1 call</span><span>apply_changes: life</span><span class="dim">binary + systemd unit</span></p>
+<p class="rise" style="--i:9;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">0.2 s</span><span>exec wget 127.0.0.1</span><span class="dim">generation 7, 274 alive</span></p>
+<p class="rise" style="--i:10;display:grid;grid-template-columns:90px 330px 1fr;gap:12px"><span class="dim">1 call</span><span>logs life.service</span><span class="dim">population, load 0.69</span></p>
+<div class="rise" style="--i:11;display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:18px;padding-top:16px;border-top:1px solid #334155">
+<div style="display:flex;flex-direction:column;gap:4px"><p class="acc">you: throw it away</p><p><span class="dim">1 call</span>  dev_end discard</p><p class="dim">the unchanged image again</p></div>
+<div style="display:flex;flex-direction:column;gap:4px;border-left:2px solid #6C63FF;padding-left:20px"><p class="acc">or, in claude.ai, keep going:</p><p>· add a pixel timeline of the load</p><p>· add load in the rhythm of a rock song</p><p>· slow down the bpm so it is visible</p></div>
+</div>
+</div>
+<div style="width:430px;display:flex;flex-direction:column;gap:12px">
+<p class="eyebrow" style="color:#94A3B8">The device</p>
+<div class="card" style="background:#1E293B;border-color:#334155;padding:12px 20px;gap:4px"><p class="small" style="color:#94A3B8">before</p><p style="color:#E2E8F0;font-size:22px;line-height:1.35">no web server<br>69 services<br>no changes</p></div>
+<div class="card rise" style="--i:9;background:#1E293B;border-color:#6366F1;padding:12px 20px;gap:4px"><p class="small" style="color:#A5B4FC">in devmode</p><p style="color:#E2E8F0;font-size:22px;line-height:1.35">lighttpd 1.4.74<br>life.service<br>5 packages + life</p></div>
+<div class="card rise" style="--i:12;background:#1E293B;border-color:#334155;padding:12px 20px;gap:4px"><p class="small" style="color:#94A3B8">after discard</p><p style="color:#E2E8F0;font-size:22px;line-height:1.35">the image as built</p></div>
+<p style="color:#94A3B8;font-size:19px;line-height:1.4">Minimal image, QEMU device. Every line is a real call from the recorded run; the times are measured. The companion page replays it step by step.</p>
+</div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark-dark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>A minimal Yocto image without a web server. One prompt asks for Conway’s Game of Life as a web page. The tool asks the device what it is, downloads the image’s own SDK from the registry and installs it, and looks in the SDK’s package index for a web server: lighttpd, three modules and libpcre2; libc and libcrypto are already on the device. It enters devmode without a reboot, copies lighttpd out of the SDK’s sysroot as one 358 KB tarball and starts it. Then it builds the game in C with the SDK’s compiler, 14 KB, puts it on the device as a systemd service, checks the page with wget and reads the service’s log. One more call throws everything away and the device runs the image exactly as it was built. The numbers are measured on the recorded run. Or, instead of throwing it away, keep going: from claude.ai in a browser, with no local tools, the same device took one change per prompt, a load timeline, a new service that makes load in the rhythm of a rock song, tuning the rhythm, each built with the SDK and running within the same conversation.</aside>
+</section>
+<section id="depth" class="paper">
+<p class="eyebrow">From apps down to the BSP</p>
+<h2>How deep can a coding tool go?</h2>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div class="card rise" style="--i:1;flex-direction:row;align-items:center;gap:28px;padding:20px 28px;margin-left:0px"><h3 style="width:560px;font-size:32px">Applications and config</h3><p style="flex:1">files in /usr and /etc, live, no reboot</p><p class="pill ok">today</p></div>
+<div class="card rise" style="--i:2;flex-direction:row;align-items:center;gap:28px;padding:20px 28px;margin-left:60px"><h3 style="width:500px;font-size:32px">Services</h3><p style="flex:1">restart what runs, read its logs</p><p class="pill ok">today</p></div>
+<div class="card rise" style="--i:3;flex-direction:row;align-items:center;gap:28px;padding:20px 28px;margin-left:120px"><h3 style="width:440px;font-size:32px">Kernel modules</h3><p style="flex:1">built with the SDK, loaded into the running kernel</p><p class="pill ok">today</p></div>
+<div class="card hi rise" style="--i:4;flex-direction:row;align-items:center;gap:28px;padding:20px 28px;margin-left:180px"><h3 style="width:380px;font-size:32px">Kernel, device tree</h3><p style="flex:1">only counts once the board has booted it</p><p class="pill">next</p></div>
+<div class="card rise" style="--i:5;flex-direction:row;align-items:center;gap:28px;padding:20px 28px;margin-left:240px"><h3 style="width:320px;font-size:32px">Bootloader</h3><p style="flex:1">board-specific, and the riskiest</p><p class="pill plan">open</p></div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>So far everything changed the running image without a reboot: applications, configuration, services. Kernel modules work the same way: the SDK carries the kernel’s build files, so the tool builds a module that fits the running kernel and loads it. One step further down, a change only counts once the board has booted it: the kernel and the device tree. That is where the loop changes character, and that is the next part.</aside>
+</section>
+<section id="q-kernel" class="paper" style="padding:96px 128px 160px;gap:0">
+<p class="eyebrow">Challenge</p>
+<h2 style="margin-top:8px">How do we vibe on the kernel?</h2>
+<p class="lede" style="margin-top:20px;color:#4B43C9;font-weight:600">Give the AI the image's own kernel source, and let the board boot a new kernel once and fall back by itself.</p>
+<div style="display:flex;gap:20px;align-items:stretch;margin-top:56px">
+<div class="rise" style="--i:1;flex:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:36px;font-weight:700">Kernel source</h3><p style="font-size:28px;line-height:1.4;color:#334155">the patched source and .config of the image's kernel, in the registry next to the SDK</p></div>
+<div class="rise" style="--i:2;flex:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:36px;font-weight:700">SDK</h3><p style="font-size:28px;line-height:1.4;color:#334155">its compiler builds the kernel out of tree; its kernel tree builds modules</p></div>
+<div class="rise" style="--i:3;flex:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:28px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:36px;font-weight:700">Instructions</h3><p style="font-size:28px;line-height:1.4;color:#334155">each layer adds its part to the image's AGENTS.md: the BSP says how its board tries a kernel</p></div>
+<div class="rise" style="--i:4;flex:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;border:2px solid #6C63FF;padding:28px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:36px;font-weight:700">Boot once, fall back</h3><p style="font-size:28px;line-height:1.4;color:#334155">on QEMU today: kexec, a watchdog for a hang, a normal reboot returns the original</p></div>
+</div>
+<div class="row rise" style="--i:5;gap:32px;margin-top:40px;align-items:center">
+<div class="term" style="font-size:24px;padding:20px 28px"><p class="dim"># the QEMU board's instructions, with exec</p><p>kexec -l /usr/lib/vibe/kernel/bzImage --reuse-cmdline</p><p>kexec -e</p><p class="acc">uname -r</p></div>
+<p style="flex:1;font-size:28px;line-height:1.4;color:#334155">For every board, a one-time boot is the next step: <span style="color:#4B43C9"><b>boot_try</b></span>.</p>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>The last question goes down the stack: the kernel. Four pieces. The kernel source: meta-vibe publishes the patched source and the configuration of the image's own kernel next to the SDK, so the AI never builds mainline by guesswork. The SDK: its compiler builds that kernel out of tree, and its kernel tree builds modules for the running kernel. The instructions: every layer can add a fragment to the image's AGENTS.md, and the BSP layer is the one that knows how its board tries a kernel. And the try itself: on QEMU today the device starts the new kernel once with kexec, a watchdog resets a hang, and a normal reboot returns to the original. Making that one-time boot available on every board, as boot_try, is the next step.</aside>
+</section>
+<section id="withwithout" class="paper">
+<p class="eyebrow">What we saw</p>
+<h2>The board should say how it tries a kernel</h2>
+<div class="cards c2">
+<div class="card rise" style="--i:1"><p class="pill warn" style="align-self:flex-start">without instructions</p><h3>claude.ai wrote its own kexec</h3><p>Asked for a kernel with a new name on a device without kexec, it built mainline with the device’s config and a module that jumps into it on the next restart. It came back on the new kernel. Clever, and nobody checked a step.</p>
+<div class="term" style="font-size:22px;padding:20px 24px"><p>kjump: loading out-of-tree module taints kernel.</p><p>kjump: armed: the next restart boots bzImage-6.6.160-vibe</p></div></div>
+<div class="card hi rise" style="--i:2"><p class="pill ok" style="align-self:flex-start">with the BSP’s instructions</p><h3>kexec, the build’s source, a watchdog</h3><p>The board’s AGENTS.md names the kernel source of the same build, kexec and the watchdog.</p>
+<div class="row" style="gap:20px"><div class="grow"><p class="num">12.6 s</p><p>into the new kernel</p></div><div class="grow"><p class="num">15.4 s</p><p>reboot to the original</p></div><div class="grow"><p class="num">39.5 s</p><p>back from a hang</p></div></div></div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>Two real runs on the QEMU device. Without instructions, claude.ai was asked for a kernel with a new name on a device whose kernel has no kexec. It downloaded mainline, built it with the device’s configuration, wrote its own kernel module that loads the new kernel and jumps into it on the next restart, and it worked. Impressive, and completely unchecked. With the board’s instructions, the tool gets the kernel source of the same build from the registry, uses kexec, and the watchdog catches a hang. The numbers are measured.</aside>
+</section>
+<section id="agents" class="paper">
+<p class="eyebrow">Device instructions</p>
+<h2>AGENTS.md, written by the layers that know</h2>
+<div class="row" style="gap:48px;align-items:flex-start">
+<div class="grow" style="display:flex;flex-direction:column;gap:24px">
+<p class="lede" style="font-size:32px">Each layer adds its fragment at build time: the BSP for the board, the distro for the system, the product for the app. The image carries the result, describe returns it, and the registry hands it to the coding tool with the order to read it first.</p>
+<p class="small">image → describe → device metadata → get_devmode_context</p>
+</div>
+<div class="term" style="width:820px;font-size:24px">
+<p class="dim"># conf/layer.conf of a BSP layer</p>
+<p>VIBE_AGENTS_DIR_mybsp := "${LAYERDIR}/vibe"</p>
+<p>VIBE_AGENTS:append:myboard = \</p>
+<p>  " ${VIBE_AGENTS_DIR_mybsp}/myboard.md"</p>
+<p>&#160;</p>
+<p class="dim"># vibe/myboard.md</p>
+<p class="acc">### Try a new kernel</p>
+<p>- get the kernel-source artifact</p>
+<p>- kexec -l bzImage --reuse-cmdline</p>
+<p>- a hang: the watchdog resets</p>
+</div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>The same way a repository gives a coding tool an AGENTS.md, a device can. Each layer contributes a fragment at build time: the BSP layer for its board, the distro for the system, the product for the application. The image carries the assembled file, the device returns it in describe, and the registry puts it into the context the tool asks for first, with the instruction to follow it before changing anything.</aside>
+</section>
+<section id="api">
+<p class="eyebrow">The operations</p>
+<h2>A small common API for coding tools</h2>
+<div class="cards c4" style="gap:20px">
+<div class="card rise" style="--i:1"><h3 class="code" style="font-size:30px;color:#4B43C9">describe</h3><p>OS, kernel, services, devmode folders, the matching SDK, the device’s instructions.</p></div>
+<div class="card rise" style="--i:2"><h3 class="code" style="font-size:30px;color:#4B43C9">begin · end</h3><p>Enter devmode, keep or throw away. A reboot returns to the unchanged image.</p></div>
+<div class="card rise" style="--i:3"><h3 class="code" style="font-size:30px;color:#4B43C9">ls · get · put</h3><p>Look at files and change them inside the devmode folders.</p></div>
+<div class="card rise" style="--i:4"><h3 class="code" style="font-size:30px;color:#4B43C9">apply</h3><p>Several changes at once, tarballs included, then restart services.</p></div>
+<div class="card rise" style="--i:5"><h3 class="code" style="font-size:30px;color:#4B43C9">services</h3><p>See and restart what runs, systemd or init.d.</p></div>
+<div class="card rise" style="--i:6"><h3 class="code" style="font-size:30px;color:#4B43C9">exec · logs</h3><p>Run a command, read the logs since the last change.</p></div>
+<div class="card rise" style="--i:7"><h3 class="code" style="font-size:30px;color:#4B43C9">sdk</h3><p>Find and download the SDK and kernel source built with the image.</p></div>
+<div class="card hi rise" style="--i:8"><h3 class="code" style="font-size:30px;color:#4B43C9">boot_try</h3><p>Proposed: boot a new kernel once; the board falls back by itself.</p></div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>Everything the loop does uses a handful of operations. Any device that offers them can be vibe coded, whatever it runs. We propose them as a common API between coding tools and embedded Linux devices. On a plain Yocto image a small C daemon, vibe-ops, implements them over a local socket; a connector links that socket to the registry. The last one, boot_try, is proposed: a one-time boot of a new kernel, with the fallback the board provides.</aside>
+</section>
+<section id="arch" style="padding:96px 128px 160px;gap:0">
+<p class="eyebrow">The whole picture</p>
+<h2 style="margin-top:8px">The vibe loop, through the vibe-bridge</h2>
+<p class="lede" style="margin-top:16px">Every turn crosses Pantahub, both ways.</p>
+<div style="position:relative;width:1664px;height:600px;margin-top:36px">
+<svg aria-label="A loop: the prompt goes from the chat through the vibe-bridge to the device, and the result comes back through the bridge to the chat" width="1664" height="600" viewBox="0 0 1664 600" style="position:absolute;left:0;top:0">
+<defs><marker id="vh" orient="auto" markerWidth="6" markerHeight="6" refX="3" refY="3" overflow="visible"><path d="M0 0 L6 3 L0 6 Z" fill="#6C63FF"/></marker></defs>
+<ellipse cx="832" cy="300" rx="660" ry="215" fill="none" stroke="#6C63FF" stroke-opacity="0.13" stroke-width="44"/>
+<path d="M172 300 A660 215 0 0 1 476 119" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M476 119 A660 215 0 0 1 1188 119" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M1188 119 A660 215 0 0 1 1492 300 A660 215 0 0 1 1188 481" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M1188 481 A660 215 0 0 1 476 481" fill="none" stroke="#6C63FF" stroke-width="10" marker-end="url(#vh)"/>
+<path d="M476 481 A660 215 0 0 1 172 300" fill="none" stroke="#6C63FF" stroke-width="10"/>
+<circle cx="172" cy="300" r="13" fill="#FFFFFF" stroke="#6C63FF" stroke-width="6">
+<animateMotion dur="9s" repeatCount="indefinite" path="M0 0 A660 215 0 0 1 1320 0 A660 215 0 0 1 0 0"/>
+</circle>
+</svg>
+<div class="rise" style="--i:3;position:absolute;left:662px;top:20px;width:340px;height:560px;box-sizing:border-box;background:rgba(108,99,255,0.06);border:3px dashed #6C63FF;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+<p style="font-size:48px;font-weight:700;color:#4B43C9;letter-spacing:-0.01em">vibe-bridge</p>
+<p style="font-size:26px;font-weight:600;color:#334155;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:6px 16px">MCP connector</p>
+<p style="font-size:26px;font-weight:600;color:#334155;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:6px 16px">MQTT server</p>
+<p style="font-size:26px;font-weight:600;color:#334155;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:6px 16px">SDK</p>
+<p style="font-size:26px;font-weight:600;color:#334155;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:6px;padding:6px 16px">Kernel source</p>
+<p style="font-size:24px;color:#64748B">through Pantahub</p>
+</div>
+<div class="rise" style="--i:1;position:absolute;left:12px;top:120px;width:320px;height:360px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);padding:24px 24px;display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;color:#64748B">You and Claude</p>
+<p style="align-self:flex-end;background:#ECEBFF;color:#0F172A;font-size:28px;line-height:1.3;padding:12px 16px;border-radius:12px">Serve Conway's Game of Life on my device</p>
+<p style="align-self:flex-start;background:#F8FAFC;border:1px solid #E2E8F0;color:#334155;font-size:26px;line-height:1.3;padding:12px 16px;border-radius:12px">Done, it runs on the device.</p>
+</div>
+<div class="rise" style="--i:2;position:absolute;left:1332px;top:120px;width:320px;height:360px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);padding:24px 24px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-size:44px;font-weight:700">Device</h3>
+<p style="font-size:26px;color:#64748B">Yocto image with meta-vibe</p>
+<div style="margin-top:auto;background:#0F141A;border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<p class="code" style="font-size:24px;color:#94A3B8">http://device/</p>
+<svg aria-label="The Game of Life page the device serves" width="238" height="70" viewBox="0 0 238 70"><rect x="12" y="0" width="10" height="10" fill="#8A84FF"/><rect x="36" y="0" width="10" height="10" fill="#8A84FF"/><rect x="72" y="0" width="10" height="10" fill="#8A84FF"/><rect x="96" y="0" width="10" height="10" fill="#8A84FF"/><rect x="120" y="0" width="10" height="10" fill="#8A84FF"/><rect x="132" y="0" width="10" height="10" fill="#8A84FF"/><rect x="168" y="0" width="10" height="10" fill="#8A84FF"/><rect x="180" y="0" width="10" height="10" fill="#8A84FF"/><rect x="12" y="12" width="10" height="10" fill="#8A84FF"/><rect x="24" y="12" width="10" height="10" fill="#8A84FF"/><rect x="36" y="12" width="10" height="10" fill="#8A84FF"/><rect x="72" y="12" width="10" height="10" fill="#8A84FF"/><rect x="132" y="12" width="10" height="10" fill="#8A84FF"/><rect x="144" y="12" width="10" height="10" fill="#8A84FF"/><rect x="156" y="12" width="10" height="10" fill="#8A84FF"/><rect x="228" y="12" width="10" height="10" fill="#8A84FF"/><rect x="0" y="24" width="10" height="10" fill="#8A84FF"/><rect x="60" y="24" width="10" height="10" fill="#8A84FF"/><rect x="84" y="24" width="10" height="10" fill="#8A84FF"/><rect x="120" y="24" width="10" height="10" fill="#8A84FF"/><rect x="144" y="24" width="10" height="10" fill="#8A84FF"/><rect x="48" y="36" width="10" height="10" fill="#8A84FF"/><rect x="108" y="36" width="10" height="10" fill="#8A84FF"/><rect x="144" y="36" width="10" height="10" fill="#8A84FF"/><rect x="168" y="36" width="10" height="10" fill="#8A84FF"/><rect x="180" y="36" width="10" height="10" fill="#8A84FF"/><rect x="192" y="36" width="10" height="10" fill="#8A84FF"/><rect x="216" y="36" width="10" height="10" fill="#8A84FF"/><rect x="228" y="36" width="10" height="10" fill="#8A84FF"/><rect x="0" y="48" width="10" height="10" fill="#8A84FF"/><rect x="72" y="48" width="10" height="10" fill="#8A84FF"/><rect x="132" y="48" width="10" height="10" fill="#8A84FF"/><rect x="144" y="48" width="10" height="10" fill="#8A84FF"/><rect x="156" y="48" width="10" height="10" fill="#8A84FF"/><rect x="168" y="48" width="10" height="10" fill="#8A84FF"/><rect x="204" y="48" width="10" height="10" fill="#8A84FF"/><rect x="216" y="48" width="10" height="10" fill="#8A84FF"/><rect x="60" y="60" width="10" height="10" fill="#8A84FF"/><rect x="144" y="60" width="10" height="10" fill="#8A84FF"/><rect x="168" y="60" width="10" height="10" fill="#8A84FF"/><rect x="180" y="60" width="10" height="10" fill="#8A84FF"/><rect x="192" y="60" width="10" height="10" fill="#8A84FF"/><rect x="204" y="60" width="10" height="10" fill="#8A84FF"/><rect x="228" y="60" width="10" height="10" fill="#8A84FF"/></svg>
+</div>
+</div>
+<div class="rise" style="--i:4;position:absolute;left:336px;top:-14px;width:280px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">ask</p>
+<p style="font-size:24px;color:#64748B">a prompt</p>
+</div>
+<div class="rise" style="--i:5;position:absolute;left:1048px;top:-14px;width:280px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">change</p>
+<p style="font-size:24px;color:#64748B">in devmode</p>
+</div>
+<div class="rise" style="--i:6;position:absolute;left:1028px;top:536px;width:320px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">result</p>
+<p style="font-size:24px;color:#64748B">the game, logs</p>
+</div>
+<div class="rise" style="--i:7;position:absolute;left:336px;top:536px;width:280px;display:flex;flex-direction:column;align-items:center">
+<p style="font-size:40px;font-weight:700;color:#0F172A">look</p>
+<p style="font-size:24px;color:#64748B">and ask again</p>
+</div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>The whole picture, from the start of the talk again. You ask in a chat, in claude.ai or Claude Code, for example: serve Conway's Game of Life on my device, built with its own SDK. The request goes through the vibe-bridge: Claude talks to Pantahub through the MCP connector, and Pantahub's MQTT server reaches the device, which opened that connection itself. The Hub also keeps the SDK and the kernel source that pvr sdk publish uploaded, and Claude fetches the ones that match the device. On the device the change lands in devmode, an overlay that can be thrown away. The result comes back the same way: the page the device now serves, and the logs of the new service. Claude looks at it and asks again. Each turn is one trip around this loop, with no image build and no flashing in between.</aside>
+</section>
+<section id="inside" style="padding:96px 128px 160px;gap:0">
+<h2>Inside the device</h2>
+<p class="lede" style="margin-top:16px">One part is generic, the other knows the image.</p>
+<div style="position:relative;width:1664px;height:610px;margin-top:40px">
+<svg aria-label="Arrows: the connector and any other connector both reach the socket, and the socket reaches vibe-ops" width="1664" height="610" viewBox="0 0 1664 610" style="position:absolute;left:0;top:0">
+<path d="M600 230 V264" stroke="#6C63FF" stroke-width="6" fill="none"/>
+<path d="M588 262 L600 276 L612 262 Z" fill="#6C63FF"/>
+<path d="M1400 230 V308 H1146" stroke="#94A3B8" stroke-width="4" stroke-dasharray="12 10" fill="none"/>
+<path d="M1148 296 L1134 308 L1148 320 Z" fill="#94A3B8"/>
+<path d="M832 340 V372" stroke="#6C63FF" stroke-width="6" fill="none"/>
+<path d="M820 370 L832 384 L844 370 Z" fill="#6C63FF"/>
+</svg>
+<div class="rise" style="--i:1;position:absolute;left:0;top:0;width:1100px;height:230px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);padding:32px 40px;display:flex;gap:48px;align-items:center">
+<div style="width:500px;display:flex;flex-direction:column;gap:10px">
+<p style="align-self:flex-start;font-size:24px;font-weight:600;border-radius:6px;padding:4px 14px;background:#E2E8F0;color:#334155">generic</p>
+<h3 style="font-size:44px;font-weight:700">MQTT connector</h3>
+<p class="code" style="font-size:26px;color:#64748B">pantahub-devmode-mqtt-agent</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px">
+<p style="font-size:30px;color:#334155">speaks MQTT to the Hub</p>
+<p style="font-size:30px;color:#334155">passes the devmode operations on</p>
+<p style="font-size:30px;color:#64748B">knows nothing about the OS</p>
+</div>
+</div>
+<div class="rise" style="--i:2;position:absolute;left:1136px;top:0;width:528px;height:230px;box-sizing:border-box;border:2px dashed #94A3B8;border-radius:8px;padding:32px 36px;display:flex;flex-direction:column;justify-content:center;gap:10px">
+<p style="font-size:34px;font-weight:600;color:#475569">or any other connector</p>
+<p style="font-size:28px;color:#64748B">for another service: it uses the same socket</p>
+</div>
+<div class="rise" style="--i:3;position:absolute;left:532px;top:276px;width:600px;height:64px;box-sizing:border-box;background:#0F141A;border-radius:32px;display:flex;align-items:center;justify-content:center">
+<p class="code" style="font-size:30px;color:#A5A0FF">/run/vibe-ops.sock</p>
+</div>
+<div class="rise" style="--i:4;position:absolute;left:0;top:384px;width:1664px;height:226px;box-sizing:border-box;background:#ECEBFF;border:2px solid #6C63FF;border-radius:8px;padding:32px 40px;display:flex;gap:48px;align-items:center">
+<div style="width:500px;display:flex;flex-direction:column;gap:10px">
+<p style="align-self:flex-start;font-size:24px;font-weight:600;border-radius:6px;padding:4px 14px;background:#6C63FF;color:#FFFFFF">this image</p>
+<h3 style="font-size:44px;font-weight:700">vibe-ops</h3>
+<p style="font-size:28px;font-weight:600;color:#4B43C9">knows this image's OS</p>
+</div>
+<div style="flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px">
+<div style="display:flex;flex-direction:column;gap:6px"><p style="font-size:24px;font-weight:600;color:#4B43C9">init</p><p style="font-size:28px;color:#0F172A">systemd, sysvinit or BusyBox</p></div>
+<div style="display:flex;flex-direction:column;gap:6px"><p style="font-size:24px;font-weight:600;color:#4B43C9">devmode</p><p style="font-size:28px;color:#0F172A">an overlay on /etc and /usr</p></div>
+<div style="display:flex;flex-direction:column;gap:6px"><p style="font-size:24px;font-weight:600;color:#4B43C9">the work</p><p style="font-size:28px;color:#0F172A">files, services, commands, logs</p></div>
+</div>
+</div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>Zoom into the device. meta-vibe puts two parts on it. The top one, pantahub-devmode-mqtt-agent, is generic: it speaks MQTT to the Hub and passes the devmode operations on, and it knows nothing about the OS. Any other connector, for another service, can take its place, because the contract is the socket. Below the socket, /run/vibe-ops.sock, is vibe-ops. It knows this image's OS: whether init is systemd, sysvinit or BusyBox, how devmode puts an overlay on /etc and /usr, and how to change files, restart services, run commands and read logs. vibe-ops is a small C program and needs no cloud.</aside>
+</section>
+<section id="yocto" style="padding:96px 128px 160px;gap:0">
+<p class="eyebrow">For image makers</p>
+<h2 style="margin-top:8px">Making images ready for vibe coding</h2>
+<div style="display:flex;flex-direction:column;gap:14px;margin-top:32px">
+<div class="rise" style="--i:1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:16px 28px;display:flex;align-items:center;gap:28px"><p style="width:56px;height:56px;border-radius:28px;background:#6C63FF;color:#FFFFFF;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">1</p><div style="width:560px;display:flex;flex-direction:column;gap:2px"><h3 style="font-size:32px;font-weight:700">Include meta-vibe</h3><p style="font-size:24px;color:#64748B">add the layer, then in local.conf</p></div><div class="term" style="flex:1;font-size:24px;padding:12px 20px;line-height:1.4"><p>IMAGE_INSTALL:append = " vibe-ops-yocto pantahub-devmode-agent"</p><p>IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"</p></div></div>
+<div class="rise" style="--i:2;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:16px 28px;display:flex;align-items:center;gap:28px"><p style="width:56px;height:56px;border-radius:28px;background:#6C63FF;color:#FFFFFF;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">2</p><div style="width:560px;display:flex;flex-direction:column;gap:2px"><h3 style="font-size:32px;font-weight:700">Write the instructions</h3><p style="font-size:24px;color:#64748B">they end up in /etc/vibe-ops/AGENTS.md</p></div><div class="term" style="flex:1;font-size:24px;padding:12px 20px;line-height:1.4"><p>VIBE_AGENTS:append:myboard = \</p><p>    " ${VIBE_AGENTS_DIR_mybsp}/myboard.md"</p></div></div>
+<div class="rise" style="--i:3;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:16px 28px;display:flex;align-items:center;gap:28px"><p style="width:56px;height:56px;border-radius:28px;background:#6C63FF;color:#FFFFFF;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">3</p><div style="width:560px;display:flex;flex-direction:column;gap:2px"><h3 style="font-size:32px;font-weight:700">Publish the SDK</h3><p style="font-size:24px;color:#64748B">and the kernel source, to the registry</p></div><div class="term" style="flex:1;font-size:24px;padding:12px 20px;line-height:1.4"><p>pvr sdk publish &lt;image&gt;-&lt;machine&gt;.sdk.json</p></div></div>
+<div class="rise" style="--i:4;background:transparent;border:2px dashed #94A3B8;box-sizing:border-box;border-radius:8px;padding:16px 28px;display:flex;align-items:center;gap:28px"><p style="width:56px;height:56px;border-radius:28px;background:#E2E8F0;color:#334155;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">?</p><div style="width:560px;display:flex;flex-direction:column;gap:2px"><h3 style="font-size:32px;font-weight:700">Maybe: your own vibe-ops</h3><p style="font-size:24px;color:#64748B">if your OS needs more than systemd,<br>sysvinit or BusyBox init and overlayfs</p></div><div class="term" style="flex:1;font-size:24px;padding:12px 20px;line-height:1.4"><p>/run/vibe-ops.sock</p><p class="dim"># the operations in SPEC.md, same connector</p></div></div>
+<div class="rise" style="--i:5;background:transparent;border:2px dashed #94A3B8;border-radius:8px;box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);box-sizing:border-box;padding:16px 28px;display:flex;align-items:center;gap:28px"><p style="width:56px;height:56px;border-radius:28px;background:#D1FAE5;color:#047857;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">✓</p><div style="width:560px;display:flex;flex-direction:column;gap:2px"><h3 style="font-size:32px;font-weight:700">The device names its SDK</h3><p style="font-size:24px;color:#64748B">done for you: vibe-sdk-info writes<br>/etc/vibe-ops/sdk.json, describe reports it</p></div><div class="term" style="flex:1;font-size:24px;padding:12px 20px;line-height:1.4"><p>"sdk": { "name": "vibe-sdk-image-qemux86-64", … }</p></div></div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>Three steps for whoever makes the image, and one thing that happens by itself. One: include meta-vibe, add vibe-ops and the Pantahub connector to the image, and the vibe-sdk-info class, which records which SDK belongs to the image. Two: write the instructions; each layer can add Markdown fragments with VIBE_AGENTS, and the image carries them as /etc/vibe-ops/AGENTS.md, which the coding tool reads first. Three: publish the SDK and the kernel source of that build to the registry with one pvr sdk publish; it checks every file and uploads nothing from another build. If a board needs more than vibe-ops-yocto covers, any program that offers the operations of vibe-ops' SPEC.md on /run/vibe-ops.sock works with the same connector. Nothing to do for the last one: the vibe-sdk-info class from step one writes /etc/vibe-ops/sdk.json into the image, vibe-ops reports it in describe, and the coding tool fetches exactly that SDK.</aside>
+</section>
+<section id="open" class="night">
+<p class="eyebrow">Challenge it</p>
+<h2>Open points</h2>
+<div class="cards c2">
+<div class="card rise" style="--i:1"><h3>A one-time boot for every board</h3><p>kexec where the drivers survive it, firmware tryboot on the Pi, a U-Boot one-shot elsewhere. Who writes it: the BSP layer?</p></div>
+<div class="card rise" style="--i:2"><h3>Changes without a restart</h3><p>Applying a file to the running container or service at once, not only after a restart.</p></div>
+<div class="card rise" style="--i:3"><h3>Keeping the work</h3><p>From a devmode session to a recipe or a real revision, without a person retyping it.</p></div>
+<div class="card rise" style="--i:4"><h3>Beyond AI</h3><p>Is this API useful for people, CI and editors too? What would you need from it?</p></div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark-dark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>This is where I’d like your input. How should a BSP layer describe and implement a one-time kernel boot for its board? Should devmode apply changes live, without a restart? How does a session become a recipe or a real revision? And is this API useful beyond AI coding tools: for people working on a board, for CI, for editors? Tell me where it’s wrong.</aside>
+</section>
+<section id="try" class="paper" style="padding:88px 128px 150px;gap:0">
+<p class="eyebrow">Try it</p>
+<h2 style="margin-top:8px;font-size:60px">A browser is enough</h2>
+<div class="row" style="gap:56px;align-items:flex-start;margin-top:28px">
+<div style="width:700px;display:flex;flex-direction:column;gap:10px">
+<h3 style="font-size:30px">In claude.ai, about five minutes</h3>
+<p style="font-size:22px"><b>1</b> · A Pantahub account: <b>hub.pantahub.com</b></p>
+<p style="font-size:22px"><b>2</b> · Customize, Connectors, Add custom connector:</p>
+<div class="term" style="font-size:20px;padding:10px 18px"><p>https://api.pantahub.com/mcp</p></div>
+<p style="font-size:22px"><b>3</b> · Settings, Capabilities, Allowed websites, Manage: add <b>api.pantahub.com</b></p>
+<p style="font-size:22px"><b>4</b> · Ask Claude to list your devices, then:</p>
+<div class="term" style="font-size:19px;padding:10px 18px;line-height:1.35"><p class="acc">On my device &lt;name&gt;, serve a web page with Conway’s</p><p class="acc">Game of Life. Copy a web server from the device’s SDK,</p><p class="acc">build the game in C with that SDK, run it as a service.</p></div>
+<p style="font-size:19px;color:#64748B">Claude Code: <span style="font-family:'JetBrains Mono',monospace">claude mcp add --transport http pantahub https://api.pantahub.com/mcp</span></p>
+</div>
+<div class="grow" style="display:flex;flex-direction:column;gap:12px">
+<h3 style="font-size:30px">Bring a device, once</h3>
+<p style="font-size:20px;color:#64748B">A Linux machine with kas-container and Docker or Podman, and pvr 062 or newer (github.com/pantavisor/pvr/releases). The first build takes a few hours.</p>
+<div class="term" style="font-size:19px;padding:18px 22px;line-height:1.5">
+<p class="dim"># the layer</p>
+<p>git clone https://github.com/pantacor/meta-vibe &amp;&amp; cd meta-vibe</p>
+<p class="dim"># image, SDK and kernel source (Yocto wrynose)</p>
+<p>kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml</p>
+<p class="dim"># publish the SDK (pvr 062 or newer)</p>
+<p>pvr login</p>
+<p>pvr sdk publish build/tmp-vibe-wrynose/deploy/images/qemux86-64/*.sdk.json</p>
+<p class="dim"># boot it, then register it with your account</p>
+<p>kas-container ... shell -c "runqemu ... nographic slirp"</p>
+<p>ssh -p 2222 root@localhost</p>
+<p>pantahub-devmode-agent register --user &lt;you&gt;</p>
+</div>
+</div>
+</div>
+<div class="rise" style="--i:3;margin-top:32px;background:#ECEBFF;border:2px solid #6C63FF;border-radius:12px;padding:26px 48px;display:flex;align-items:center;gap:56px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px">
+<p style="font-size:24px;font-weight:700;color:#4B43C9">Start here</p>
+<p style="font-size:48px;font-weight:700;letter-spacing:-0.01em;line-height:1.1;white-space:nowrap"><a href="https://github.com/pantacor/meta-vibe" style="color:#4B43C9;text-decoration:none">github.com/pantacor/meta-vibe</a></p>
+</div>
+<div style="width:2px;align-self:stretch;background:#C7C3FF"></div>
+<div style="width:560px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:2px"><p style="font-size:24px;font-weight:700;color:#475569">Every step, copyable</p><p style="font-size:32px;font-weight:700;line-height:1.1;white-space:nowrap"><a href="https://pantacor.github.io/meta-vibe/" style="color:#0F172A;text-decoration:none">pantacor.github.io/meta-vibe</a></p></div>
+<div style="display:flex;flex-direction:column;gap:2px"><p style="font-size:24px;font-weight:700;color:#475569">Discuss</p><p style="font-size:32px;font-weight:700;line-height:1.1;white-space:nowrap"><a href="https://community.pantavisor.io" style="color:#0F172A;text-decoration:none">community.pantavisor.io</a></p></div>
+</div>
+</div>
+<div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
+<aside>Start here: github.com/pantacor/meta-vibe has the layer, the README and every step. The companion page, pantacor.github.io/meta-vibe, has every step, copyable. Questions and discussion: community.pantavisor.io. Two parts. In the browser: get a Pantahub account, add it as a custom connector in claude.ai, allow its domain so Claude can download the SDK and upload what it builds, and ask Claude to list your devices. Then a first prompt: the Game of Life. To bring a device, once, on a Linux machine with kas: clone meta-vibe (the build fetches vibe-ops and the connector itself), build a QEMU image with its SDK and kernel source on wrynose, publish the SDK with one pvr command (pvr 062 or newer), boot the image and register it with your account. That page has every command, complete and copyable, and the prompts for a kernel module and a new kernel.</aside>
+</section>
+</main>
+<div id="notes" hidden></div>
+<nav id="bar" aria-label="Slides"><button type="button" id="prev" aria-label="Previous slide">←</button><span id="count"></span><button type="button" id="next" aria-label="Next slide">→</button><button type="button" id="nbtn" title="Speaker notes (n)">Notes</button></nav>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(stage.children);
+  var count = document.getElementById('count');
+  var notes = document.getElementById('notes');
+  var cur = 0;
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = 'scale(' + s + ') translate(-50%, -50%)';
+  }
+  function showNotes() {
+    var a = slides[cur].querySelector('aside');
+    notes.textContent = a ? a.textContent : '(no notes)';
+  }
+  function go(i, push) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle('on', k === cur); });
+    count.textContent = (cur + 1) + ' / ' + slides.length;
+    if (push !== false && location.hash !== '#' + (cur + 1)) history.replaceState(null, '', '#' + (cur + 1));
+    if (!notes.hidden) showNotes();
+  }
+  function fromHash() { var n = parseInt(location.hash.slice(1), 10); go(isNaN(n) ? 0 : n - 1, false); }
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'ArrowDown') { go(cur + 1); e.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') { go(cur - 1); e.preventDefault(); }
+    else if (k === 'Home') { go(0); e.preventDefault(); }
+    else if (k === 'End') { go(slides.length - 1); e.preventDefault(); }
+    else if (k === 'n' || k === 'N') { notes.hidden = !notes.hidden; if (!notes.hidden) showNotes(); }
+  });
+  var x0 = null, y0 = null;
+  document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+  document.getElementById('prev').onclick = function () { go(cur - 1); };
+  document.getElementById('next').onclick = function () { go(cur + 1); };
+  document.getElementById('nbtn').onclick = function () { notes.hidden = !notes.hidden; if (!notes.hidden) showNotes(); };
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', fromHash);
+  fit(); fromHash();
+})();
+</script>
+</body>
+</html>
