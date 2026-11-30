@@ -113,22 +113,20 @@ Pantahub and hand it to Claude.
 
 ### Before you start
 
-- A Pantahub account. The devmode tools are on the test Hub for now: sign up
-  at https://hub.stage.pantahub.com.
+- A Pantahub account: sign up at https://hub.pantahub.com.
 - Claude: claude.ai with custom connectors, or Claude Code.
 - kas 4.x or newer (`pip install kas` provides `kas-container`), and Docker
   or Podman.
 - Room for a full Yocto build. The first build takes a few hours: the SDK
   carries many libraries. Its installer is large (about 735 MB), and
   `pvr sdk publish` uploads it to the Hub.
-- `pvr`, Pantahub's command line tool, built from the `main` branch of
-  https://github.com/pantavisor/pvr until `pvr sdk` is in a release (Go 1.24
-  or newer). A self-built `pvr` replaces itself with the last release on its
-  first run unless `PVR_DISABLE_SELF_UPGRADE=true` is set:
+- `pvr` 062 or newer, Pantahub's command line tool. Download it from
+  https://github.com/pantavisor/pvr/releases (`pvr.<version>.linux.amd64.tar.gz`,
+  or `linux.arm64`, `darwin.arm64` and so on). The tarball holds the single
+  `pvr` program:
   ```
-  git clone https://github.com/pantavisor/pvr pvr-src
-  (cd pvr-src && go build -o ~/bin/pvr ./cmd/pvr)
-  export PVR_DISABLE_SELF_UPGRADE=true
+  mkdir -p ~/bin
+  tar -xzf pvr.062.linux.amd64.tar.gz -C ~/bin pvr
   ```
 - This layer:
   ```
@@ -140,16 +138,16 @@ Pantahub and hand it to Claude.
 
 In claude.ai, open Customize, Connectors
 (https://claude.ai/customize/connectors), choose Add, then Add custom
-connector, enter `https://api.stage.pantahub.com/mcp`, and sign in with your
+connector, enter `https://api.pantahub.com/mcp`, and sign in with your
 Pantahub account. Or, with Claude Code:
 
 ```
-claude mcp add --transport http pantahub https://api.stage.pantahub.com/mcp
+claude mcp add --transport http pantahub https://api.pantahub.com/mcp
 ```
 
 Claude downloads the SDK from the Hub and uploads what it builds, so its
 sandbox has to be allowed to reach the Hub. In claude.ai, go to Settings,
-Capabilities, Allowed websites, press Manage and add `api.stage.pantahub.com`.
+Capabilities, Allowed websites, press Manage and add `api.pantahub.com`.
 
 ### 2. Build the image and publish its SDK
 
@@ -157,14 +155,13 @@ In the `meta-vibe` folder:
 
 ```
 kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml
-export PVR_BASEURL=https://api.stage.pantahub.com
-pvr login https://api.stage.pantahub.com/auth/auth_status
+pvr login
 pvr sdk publish build/tmp-vibe-wrynose/deploy/images/qemux86-64/vibe-minimal-image-qemux86-64.sdk.json
 ```
 
 The build makes a small QEMU image, its SDK (the Yocto cross toolchain and
 sysroot) and the source of the device's kernel with its configuration.
-`PVR_BASEURL` points pvr at the test Hub. `pvr sdk publish` uploads the SDK
+`pvr sdk publish` uploads the SDK
 and the kernel source of that image to your account, so Claude can fetch the
 ones that match your device. It checks every file first and stops, uploading
 nothing, if one is missing, changed or from another build. Claude can also
@@ -176,8 +173,6 @@ To build on scarthgap instead, use `kas/release/scarthgap.yaml` in place of
 `build/tmp-vibe-wrynose/`.
 
 For your own image, follow [Making your image ready](#making-your-image-ready).
-To use the test Hub, also set `PANTAHUB_HOST = "api.stage.pantahub.com"` in
-`local.conf`.
 
 ### 3. Boot the device and connect it
 

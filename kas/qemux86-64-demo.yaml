@@ -1,8 +1,8 @@
 header:
   version: 16
 
-# Plain systemd image on qemux86-64 with the Pantahub connector, a
-# lighttpd demo page and the stage Hub. Needs only poky; see README.md.
+# Plain systemd image on qemux86-64 with the Pantahub connector and a
+# lighttpd demo page. Needs only poky; see README.md.
 #
 # Build the connector from a local copy instead of git: see kas/local-agent.yaml.
 # Reuse download and sstate folders with the DL_DIR and SSTATE_DIR
@@ -42,7 +42,5 @@ local_conf_header:
     INHERIT += "rm_work"
     PACKAGE_CLASSES = "package_rpm"
     TMPDIR = "${TOPDIR}/tmp-demo"
-    # the stage Hub
-    PANTAHUB_HOST = "api.stage.pantahub.com"
     # the image says which SDK matches it (/etc/vibe-ops/sdk.json)
     IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"

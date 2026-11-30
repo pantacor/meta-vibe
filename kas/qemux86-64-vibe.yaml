@@ -52,6 +52,4 @@ local_conf_header:
     INHERIT += "rm_work"
     PACKAGE_CLASSES = "package_rpm"
     TMPDIR = "${TOPDIR}/tmp-vibe${VIBE_TMP_SUFFIX}"
-    # the stage Hub
-    PANTAHUB_HOST = "api.stage.pantahub.com"
     IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"

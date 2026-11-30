@@ -465,7 +465,7 @@ table.map td p { margin-top: 0.3rem; color: var(--muted); font-size: 0.84rem; }
       <div class="box"><span class="tag">the device</span><h3>Yocto image</h3><p>The Pantahub connector keeps one MQTT session open to the Hub: the device opens the connection itself.</p></div>
     </div>
     <p class="read">Add the connector in claude.ai under Customize, Connectors, Add custom connector, or in Claude Code:</p>
-    <div class="cmd"><pre>claude mcp add --transport http pantahub https://api.stage.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
+    <div class="cmd"><pre>claude mcp add --transport http pantahub https://api.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
   </div>
 </section>
 <section aria-labelledby="q2-h">
@@ -781,25 +781,23 @@ IMAGE_CLASSES:append = " vibe-sdk-info vibe-agents"</pre></div>
         <h3>In your browser</h3>
         <p class="sub">claude.ai, nothing to install. About five minutes.</p>
         <ol class="try-steps">
-          <li><div><h4>Get a Pantahub account</h4><p>The devmode tools are on the test Hub for now: sign up at <a href="https://hub.stage.pantahub.com">hub.stage.pantahub.com</a>.</p></div></li>
-          <li><div><h4>Add the connector</h4><p>In claude.ai, open <span class="path">Customize, Connectors</span>, choose <span class="path">Add, Add custom connector</span>, enter this address and sign in with your Pantahub account:</p><div class="cmd"><pre>https://api.stage.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div></div></li>
-          <li><div><h4>Allow the Hub's domain</h4><p>Claude downloads the SDK from the Hub and uploads what it builds. Open <span class="path">Settings, Capabilities, Allowed websites</span>, press <span class="path">Manage</span> and add:</p><div class="cmd"><pre>api.stage.pantahub.com</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Get a Pantahub account</h4><p>Sign up at <a href="https://hub.pantahub.com">hub.pantahub.com</a>.</p></div></li>
+          <li><div><h4>Add the connector</h4><p>In claude.ai, open <span class="path">Customize, Connectors</span>, choose <span class="path">Add, Add custom connector</span>, enter this address and sign in with your Pantahub account:</p><div class="cmd"><pre>https://api.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Allow the Hub's domain</h4><p>Claude downloads the SDK from the Hub and uploads what it builds. Open <span class="path">Settings, Capabilities, Allowed websites</span>, press <span class="path">Manage</span> and add:</p><div class="cmd"><pre>api.pantahub.com</pre><button type="button" data-copy>Copy</button></div></div></li>
           <li><div><h4>Ask Claude</h4><p>Ask it to list your devices, then try one of the prompts below. When you are done, ask it to throw the changes away, or to write a bitbake recipe that keeps them.</p></div></li>
         </ol>
-        <p class="try-note" style="margin-top:1.1rem">With Claude Code instead:</p><div class="cmd"><pre>claude mcp add --transport http pantahub https://api.stage.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
+        <p class="try-note" style="margin-top:1.1rem">With Claude Code instead:</p><div class="cmd"><pre>claude mcp add --transport http pantahub https://api.pantahub.com/mcp</pre><button type="button" data-copy>Copy</button></div>
       </article>
       <article class="try-card">
         <h3>Bring a device</h3>
         <p class="sub">Once, on a Linux machine with kas-container and Docker or Podman. The first build takes a few hours.</p>
         <ol class="try-steps">
-          <li><div><h4>Get pvr</h4><p>Pantahub's command line tool, built from the <code>main</code> branch of pvr until <code>pvr sdk</code> is in a release (Go 1.24 or newer). A self-built pvr replaces itself with the last release on its first run unless you turn that off.</p><div class="cmd"><pre>git clone https://github.com/pantavisor/pvr pvr-src
-(cd pvr-src &amp;&amp; go build -o ~/bin/pvr ./cmd/pvr)
-export PVR_DISABLE_SELF_UPGRADE=true</pre><button type="button" data-copy>Copy</button></div></div></li>
+          <li><div><h4>Get pvr</h4><p>Pantahub's command line tool, 062 or newer, from <a href="https://github.com/pantavisor/pvr/releases">the pvr releases</a>: <code>pvr.&lt;version&gt;.linux.amd64.tar.gz</code>, or <code>linux.arm64</code>, <code>darwin.arm64</code> and so on. The tarball holds the single <code>pvr</code> program.</p><div class="cmd"><pre>mkdir -p ~/bin
+tar -xzf pvr.062.linux.amd64.tar.gz -C ~/bin pvr</pre><button type="button" data-copy>Copy</button></div></div></li>
           <li><div><h4>Get the layer</h4><p>The build fetches vibe-ops and the connector itself.</p><div class="cmd"><pre>git clone https://github.com/pantacor/meta-vibe
 cd meta-vibe</pre><button type="button" data-copy>Copy</button></div></div></li>
           <li><div><h4>Build the image and publish its SDK</h4><p>A small QEMU image, its SDK and the source of its kernel, on Yocto wrynose. For scarthgap, use <code>kas/release/scarthgap.yaml</code> and <code>build/tmp-vibe/</code> instead.</p><div class="cmd"><pre>kas-container build kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml
-export PVR_BASEURL=https://api.stage.pantahub.com
-pvr login https://api.stage.pantahub.com/auth/auth_status
+pvr login
 pvr sdk publish build/tmp-vibe-wrynose/deploy/images/qemux86-64/vibe-minimal-image-qemux86-64.sdk.json</pre><button type="button" data-copy>Copy</button></div></div></li>
           <li><div><h4>Boot it and connect it</h4><p>Start QEMU; it keeps the terminal. In a second one, log in as root (no password on this demo image) and register the device with your account.</p><div class="cmd"><pre>kas-container --runtime-args "--network host" shell kas/qemux86-64-vibe.yaml:kas/release/wrynose.yaml \
     -c "runqemu /work/build/tmp-vibe-wrynose/deploy/images/qemux86-64/vibe-minimal-image-qemux86-64.rootfs.qemuboot.conf nographic slirp"</pre><button type="button" data-copy>Copy</button></div><div class="cmd"><pre>ssh -p 2222 root@localhost
