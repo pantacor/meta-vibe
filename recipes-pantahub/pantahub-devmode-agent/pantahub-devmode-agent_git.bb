@@ -23,7 +23,7 @@ SRC_URI = "git://github.com/pantacor/pantahub-devmode-mqtt-agent.git;protocol=ht
     file://pantahub-devmode-agent.service \
     file://pantahub-devmode-agent.init \
 "
-SRCREV = "1d7f5421119a525376eb3979ebabd496e81d6c99"
+SRCREV = "b46bda5de73ba767bb111b11f3b1405b8c5b24a1"
 PV = "0.1.0+git"
 
 # Development build from a local clone: set this in local.conf or a kas file,

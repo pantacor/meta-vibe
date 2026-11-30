@@ -559,10 +559,10 @@ x-shape, x-icon { display: block; }
 <p class="dim"># publish the SDK (pvr 062 or newer)</p>
 <p>pvr login</p>
 <p>pvr sdk publish build/tmp-vibe-wrynose/deploy/images/qemux86-64/*.sdk.json</p>
-<p class="dim"># boot it, then register it with your account</p>
+<p class="dim"># boot it, register it, open the link it prints</p>
 <p>kas-container ... shell -c "runqemu ... nographic slirp"</p>
 <p>ssh -p 2222 root@localhost</p>
-<p>pantahub-devmode-agent register --user &lt;you&gt;</p>
+<p>pantahub-devmode-agent register --nick &lt;name&gt;</p>
 </div>
 </div>
 </div>
@@ -578,7 +578,7 @@ x-shape, x-icon { display: block; }
 </div>
 </div>
 <div class="foot"><img src="assets/pantacor-ai-wordmark.svg" alt="pantacor ai"><p>Vibe coding a Yocto device</p></div>
-<aside>Start here: github.com/pantacor/meta-vibe has the layer, the README and every step. The companion page, pantacor.github.io/meta-vibe, has every step, copyable. Questions and discussion: community.pantavisor.io. Two parts. In the browser: get a Pantahub account, add it as a custom connector in claude.ai, allow its domain so Claude can download the SDK and upload what it builds, and ask Claude to list your devices. Then a first prompt: the Game of Life. To bring a device, once, on a Linux machine with kas: clone meta-vibe (the build fetches vibe-ops and the connector itself), build a QEMU image with its SDK and kernel source on wrynose, publish the SDK with one pvr command (pvr 062 or newer), boot the image and register it with your account. That page has every command, complete and copyable, and the prompts for a kernel module and a new kernel.</aside>
+<aside>Start here: github.com/pantacor/meta-vibe has the layer, the README and every step. The companion page, pantacor.github.io/meta-vibe, has every step, copyable. Questions and discussion: community.pantavisor.io. Two parts. In the browser: get a Pantahub account, add it as a custom connector in claude.ai, allow its domain so Claude can download the SDK and upload what it builds, and ask Claude to list your devices. Then a first prompt: the Game of Life. To bring a device, once, on a Linux machine with kas: clone meta-vibe (the build fetches vibe-ops and the connector itself), build a QEMU image with its SDK and kernel source on wrynose, publish the SDK with one pvr command (pvr 062 or newer), boot the image and register it: it prints a link, you open it, log in (two-factor login works) and claim the device. That page has every command, complete and copyable, and the prompts for a kernel module and a new kernel.</aside>
 </section>
 </main>
 <div id="notes" hidden></div>

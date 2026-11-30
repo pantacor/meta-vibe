@@ -45,6 +45,8 @@ local_conf_header:
     QB_SLIRP_OPT = "-netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8888-:80"
     # the watchdog QEMU emulates; systemd feeds it and resets a hung kernel, see vibe/qemux86-64.md
     QB_OPT_APPEND:append = " -device i6300esb"
+    # room for what Claude builds and runs on the device
+    QB_MEM = "-m 1024"
     # TensorFlow Lite links libgfortran
     FORTRAN:forcevariable = ",fortran"
     # ffmpeg, x264 and gstreamer1.0-libav

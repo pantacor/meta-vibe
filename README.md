@@ -44,7 +44,8 @@ compiler and libraries the device has.
 </picture>
 
 You add the MCP connector to Claude once (step 1 below), and the device joins
-your Pantahub account with `pantahub-devmode-agent register` (step 3).
+your Pantahub account with `pantahub-devmode-agent register` and a link you
+open in the browser (step 3).
 
 ## Inside the device
 
@@ -118,7 +119,8 @@ Pantahub and hand it to Claude.
 - Claude: claude.ai with custom connectors, or Claude Code.
 - kas 4.x or newer (`pip install kas` provides `kas-container`), and Docker
   or Podman.
-- Room for a full Yocto build. The first build takes a few hours: the SDK
+- Room for a full Yocto build, about 150 GB of free disk. The first build
+  takes a few hours: the SDK
   carries many libraries. Its installer is large (about 735 MB), and
   `pvr sdk publish` uploads it to the Hub.
 - `pvr` 062 or newer, Pantahub's command line tool. Download it from
@@ -126,8 +128,10 @@ Pantahub and hand it to Claude.
   or `linux.arm64`, `darwin.arm64` and so on). The tarball holds the single
   `pvr` program:
   ```
+  curl -LO https://github.com/pantavisor/pvr/releases/download/062/pvr.062.linux.amd64.tar.gz
   mkdir -p ~/bin
   tar -xzf pvr.062.linux.amd64.tar.gz -C ~/bin pvr
+  export PATH=~/bin:$PATH
   ```
 - This layer:
   ```
@@ -192,11 +196,25 @@ register the device with your account:
 
 ```
 ssh -p 2222 root@localhost
-pantahub-devmode-agent register --user <your Pantahub user name or email>
+pantahub-devmode-agent register --nick <a name for the device>
 ```
 
-`register` asks for your password. The device then shows up in your account
-with a generated name; ask Claude to list your devices to see it.
+`register` prints a link, `https://hub.pantacor.com/claim?id=...&challenge=...`.
+Open it, log in (two-factor login works there) and claim the device. The
+command waits and prints `claimed: the device now belongs to <you>` and
+`nick: <name>`; ask Claude to list your devices to see it.
+
+- `--no-wait` prints the link and returns at once.
+- `pantahub-devmode-agent rename <nick>` renames a claimed device later.
+- `--user <name>` logs in with your password instead of the link, for
+  accounts without two-factor login.
+- The config key `hub.web` sets the web address the link uses (by default
+  https://hub.pantacor.com for api.pantahub.com).
+
+runqemu forwards ssh to localhost:2222 and the device's web server to
+localhost:8888. If one of these ports is taken, it quietly picks the next
+free one: check the QEMU output for `hostfwd=tcp:127.0.0.1:NNNN-:22` and use
+that port. To stop QEMU, press Ctrl-A, then X, in its terminal.
 
 ### 4. Ask Claude
 
